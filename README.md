@@ -71,5 +71,3 @@ OPENAI_API_KEY=... bun server.ts      # OPENAI_BASE_URL / OPENAI_MODEL also hono
 A live feed (Cricbuzz/ESPN or a score provider), per-batter matchups in the outcome model, a lockscreen
 push budget ("you get five pings tonight"), and a fantasy layer: the tension of *your* captain's next
 ball, not just the match's.
-# DREAM_11
-# DREAM_11
