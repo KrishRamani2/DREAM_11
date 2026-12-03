@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOOK UP — cricket's attention filter</title>
+<style>
+  :root{
+    --bg:#080a0e; --panel:#10141b; --panel2:#141922; --line:#202836; --line2:#2b3545;
+    --ink:#eef2f8; --dim:#8e9cb2; --dim2:#63718a;
+    --hot:#ff4b3a; --warm:#ffb020; --cool:#4d9cff; --live:#24e089; --away:#3a475c;
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{
+    font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(900px 420px at 12% -10%, rgba(255,75,58,.10), transparent 60%),
+      radial-gradient(800px 400px at 92% 0%, rgba(77,156,255,.09), transparent 60%),
+      var(--bg);
+    min-height:100vh;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 20px 60px}
+  .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+
+  /* header */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:6px 0 18px}
+  .brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .mark{width:10px;height:26px;border-radius:2px;background:linear-gradient(180deg,var(--warm),var(--hot));display:inline-block;align-self:center}
+  .brand b{font-size:22px;letter-spacing:.22em;font-weight:800}
+  .brand span{font-size:12.5px;color:var(--dim);letter-spacing:.02em}
+  .top-right{display:flex;align-items:center;gap:10px}
+  .pill{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);
+    border:1px solid var(--line);border-radius:99px;padding:5px 10px;background:rgba(255,255,255,.02);white-space:nowrap}
+  .pill.live{color:var(--live);border-color:rgba(36,224,137,.35);background:rgba(36,224,137,.07)}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
+  .dot.pulse{animation:p 1.4s infinite}
+  @keyframes p{0%,100%{opacity:1}50%{opacity:.25}}
+
+  /* scoreboard */
+  .board{
+    display:grid;grid-template-columns:1.1fr 1.2fr 1fr;gap:18px;align-items:center;
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:var(--r);padding:16px 20px;margin-bottom:14px
+  }
+  .teams{display:flex;flex-direction:column;gap:4px}
+  .teams .t{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
+  .teams .t b{color:var(--ink);font-weight:600}
+  .teams .t .sc{margin-left:auto;font-size:15px;color:var(--ink)}
+  .teams .t.chase .sc{color:var(--warm)}
+  .eq{text-align:center}
+  .eq .big{font-size:26px;font-weight:800;letter-spacing:-.01em}
+  .eq .sub{font-size:12.5px;color:var(--dim);margin-top:3px}
+  .wp{display:flex;flex-direction:column;gap:6px}
+  .wp .lab{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim)}
+  .wp .lab b{color:var(--ink)}
+  .bar{height:8px;border-radius:99px;background:rgba(77,156,255,.18);overflow:hidden;position:relative}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#2f6fd0,var(--cool));border-radius:99px;transition:width .35s ease}
+
+  /* hero */
+  .hero{display:grid;grid-template-columns:340px 1fr;gap:14px;margin-bottom:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+  .dial{display:flex;flex-direction:column;justify-content:space-between}
+  .dial-top{display:flex;align-items:flex-start;justify-content:space-between}
+  .eyebrow{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim2)}
+  .tnum{font-size:74px;line-height:.92;font-weight:800;letter-spacing:-.04em;margin-top:10px;transition:color .3s}
+  .tnum small{font-size:19px;font-weight:600;color:var(--dim2);letter-spacing:0;margin-left:4px}
+  .tstate{font-size:13px;font-weight:700;letter-spacing:.08em;margin-top:6px}
+  .tblurb{font-size:12.5px;color:var(--dim);margin-top:3px;min-height:18px}
+  .track{position:relative;height:10px;border-radius:99px;background:#1b222d;margin-top:18px;overflow:visible}
+  .track i{position:absolute;inset:0 auto 0 0;border-radius:99px;width:0;background:linear-gradient(90deg,var(--cool),var(--warm) 62%,var(--hot));transition:width .35s ease}
+  .track b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.55;border-radius:2px;left:62%}
+  .tracklegend{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim2);margin-top:7px;letter-spacing:.03em}
+
+  .readcard{display:flex;flex-direction:column;gap:10px}
+  .read-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .tag{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--warm);
+    border:1px solid rgba(255,176,32,.3);background:rgba(255,176,32,.07);padding:4px 9px;border-radius:99px}
+  .read p{margin:0;line-height:1.5}
+  .read .l1{font-size:19px;font-weight:700;letter-spacing:-.01em}
+  .read .l2{font-size:14px;color:#c3ccda}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+  .stat small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim2);margin-bottom:3px}
+  .stat b{font-size:17px;font-weight:700}
+  .stat i{font-style:normal;font-size:11px;color:var(--dim);margin-left:3px}
+
+  .ask{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .ask input{flex:1;min-width:180px;background:#0c1016;border:1px solid var(--line2);border-radius:10px;
+    color:var(--ink);padding:9px 11px;font-size:13px;outline:none}
+  .ask input:focus{border-color:var(--cool)}
+  .ask button{font-size:12.5px;padding:9px 14px;border-radius:10px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .chip{font-size:11.5px;color:var(--dim);border:1px solid var(--line);background:transparent;
+    padding:5px 9px;border-radius:99px;cursor:pointer}
+  .chip:hover{color:var(--ink);border-color:var(--line2)}
+  .answer{margin-top:10px;font-size:13px;color:#cdd6e3;line-height:1.5;display:none;
+    border-left:2px solid var(--cool);padding-left:10px}
+  .answer.show{display:block}
+  .answer .src{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim2);display:block;margin-bottom:3px}
+
+  /* timeline */
+  .tlcard{padding:14px 18px 12px;margin-bottom:14px}
+  .tlhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .tlhead .h{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim2)}
+  .tlhead .n{font-size:11.5px;color:var(--dim)}
+  #tl{display:block;width:100%;height:96px;cursor:pointer}
+  .tlfoot{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim2);margin-top:6px}
+
+  /* controls */
+  .controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);
+    border-radius:10px;padding:9px 14px;cursor:pointer;transition:.15s}
+  button:hover{border-color:#3b4a60;background:#1a212c}
+  button.primary{background:linear-gradient(180deg,#ff5f45,#e8402c);border-color:#ff7a63;font-weight:700}
+  button.primary:hover{filter:brightness(1.06)}
+  button.ghost{background:transparent}
+  .seg{display:flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+  .seg button{border:0;border-radius:0;padding:8px 12px;background:transparent;font-size:12.5px;color:var(--dim)}
+  .seg button.on{background:#222c3a;color:var(--ink)}
+  .slider{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--dim);margin-left:auto}
+  input[type=range]{width:130px;accent-color:var(--warm)}
+  .slider b{color:var(--ink);font-size:13px}
+
+  /* columns */
+  .cols{display:grid;grid-template-columns:1.55fr .85fr;gap:14px}
+  h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim2);margin:0 0 10px;font-weight:700}
+  h2 span{color:var(--dim);letter-spacing:.04em;text-transform:none;font-weight:500}
+
+  .wlist{display:flex;flex-direction:column;gap:8px;max-height:430px;overflow:auto;padding-right:4px}
+  .witem{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;
+    border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:#0d1117}
+  .witem.hot{border-color:rgba(255,75,58,.4);background:linear-gradient(90deg,rgba(255,75,58,.08),#0d1117)}
+  .witem .ov{font-size:12px;color:var(--dim2);font-weight:700}
+  .witem .tx{font-size:13px;line-height:1.35;color:#d5dde9}
+  .witem .tx em{font-style:normal;color:var(--ink);font-weight:600}
+  .witem .tn{font-size:20px;font-weight:800;text-align:right}
+  .witem .tn small{display:block;font-size:9.5px;letter-spacing:.1em;color:var(--dim2);font-weight:600}
+  .empty{font-size:13px;color:var(--dim2);border:1px dashed var(--line2);border-radius:11px;padding:22px 16px;text-align:center;line-height:1.5}
+
+  .rail{display:flex;flex-direction:column;gap:14px}
+  .alist{display:flex;flex-direction:column;gap:7px;max-height:210px;overflow:auto}
+  .aitem{font-size:12.5px;color:#c8d2e0;display:flex;gap:9px;align-items:baseline;padding:7px 0;border-bottom:1px solid #171d26}
+  .aitem:last-child{border-bottom:0}
+  .aitem .t{color:var(--warm);font-weight:700;font-size:11.5px;min-width:44px}
+  .aitem.hot .t{color:var(--hot)}
+  .sc{display:grid;gap:2px;font-size:12px}
+  .sc .r{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid #161c24}
+  .sc .r:last-child{border-bottom:0}
+  .sc .n{color:#dfe6f0}
+  .sc .v{margin-left:auto;color:var(--dim)}
+  .sc .out{color:var(--dim2)}
+  .sc .grp{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim2);margin:8px 0 2px}
+
+  /* recap */
+  .recap{margin-top:16px;border:1px solid rgba(255,176,32,.32);border-radius:var(--r);
+    background:linear-gradient(180deg,rgba(255,176,32,.09),rgba(255,75,58,.04));padding:20px}
+  .recap h3{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
+  .recap p{margin:0 0 14px;color:#c9d3e1;font-size:13.5px;max-width:70ch}
+  .rg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .rg div{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .rg small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim2);margin-bottom:4px}
+  .rg b{font-size:20px}
+  .mini{display:grid;gap:6px}
+  .mini div{font-size:12.5px;color:#cfd8e5;display:flex;gap:10px}
+  .mini div .ov{color:var(--warm);font-weight:700;min-width:44px}
+
+  footer{margin-top:26px;font-size:11.5px;color:var(--dim2);line-height:1.6;max-width:82ch}
+  footer b{color:var(--dim)}
+
+  @media (max-width:940px){
+    .board{grid-template-columns:1fr;gap:12px;text-align:left}
+    .eq{text-align:left}
+    .hero{grid-template-columns:1fr}
+    .cols{grid-template-columns:1fr}
+    .rg{grid-template-columns:repeat(2,1fr)}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .tnum{font-size:60px}
+    .slider{margin-left:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="brand">
+      <span class="mark"></span>
+      <b>LOOK UP</b>
+      <span>cricket's attention filter</span>
+    </div>
+    <div class="top-right">
+      <span class="pill" id="aiPill"><span class="dot"></span>analyst: checking…</span>
+      <span class="pill live"><span class="dot pulse"></span>live model</span>
+    </div>
+  </div>
+
+  <section class="board">
+    <div class="teams">
+      <div class="t"><b>Bengaluru Blaze</b><span class="sc num">186/6 (20)</span></div>
+      <div class="t chase"><b>Mumbai Mavericks</b><span class="sc num" id="score">0/0 (0.0)</span></div>
+    </div>
+    <div class="eq">
+      <div class="big num" id="eqBig">Need 188 off 120</div>
+      <div class="sub" id="eqSub">T20 chase · Blaze set 187</div>
+    </div>
+    <div class="wp">
+      <div class="lab"><span>Mavericks win probability</span><b id="wpNum">—</b></div>
+      <div class="bar"><i id="wpFill" style="width:0%"></i></div>
+      <div class="lab"><span id="wpNote">model estimate</span><span>Blaze favoured</span></div>
+    </div>
+  </section>
+
+  <div class="hero">
+    <section class="card dial">
+      <div>
+        <div class="dial-top">
+          <span class="eyebrow">tension · next 3 overs</span>
+          <span class="eyebrow num" id="ballMeta">0.0</span>
+        </div>
+        <div class="tnum num" id="tVal">–<small>/100</small></div>
+        <div class="tstate" id="tLabel">—</div>
+        <div class="tblurb" id="tBlurb"></div>
+      </div>
+      <div>
+        <div class="track"><i id="tFill"></i><b id="tMark"></b></div>
+        <div class="tracklegend"><span>skip it</span><span id="tMarkLabel">your alert line 62</span><span>watch</span></div>
+      </div>
+    </section>
+
+    <section class="card read">
+      <div class="read-head">
+        <span class="eyebrow">the read</span>
+        <span class="tag" id="readTag">—</span>
+      </div>
+      <p class="l1" id="readL1">Waiting for the first ball…</p>
+      <p class="l2" id="readL2">This is a replayed chase: press play and the model calls the match as it unfolds.</p>
+      <div class="stats" id="statRow"></div>
+      <form class="ask" id="askForm" autocomplete="off">
+        <input id="askInput" placeholder="Ask the analyst — why does this matter right now?">
+        <button type="submit" id="askBtn">Ask</button>
+      </form>
+      <div class="chips">
+        <button type="button" class="chip" data-q="What does Mavericks need from here?">What do they need?</button>
+        <button type="button" class="chip" data-q="Should I keep watching this over or can I do something else?">Can I look away?</button>
+        <button type="button" class="chip" data-q="Explain the tension score like I am a new cricket fan.">What is tension?</button>
+      </div>
+      <div class="answer" id="answer"><span class="src" id="ansSrc"></span><span id="ansBody"></span></div>
+    </section>
+  </div>
+
+  <section class="card tlcard">
+    <div class="tlhead">
+      <span class="h">tension, ball by ball</span>
+      <span class="n" id="tlNote">only the balls you have seen are lit</span>
+    </div>
+    <svg id="tl" viewBox="0 0 1000 96" preserveAspectRatio="none" aria-label="Tension per ball"></svg>
+    <div class="tlfoot"><span>over 1</span><span>10</span><span>15</span><span>over 20</span></div>
+  </section>
+
+  <div class="controls">
+    <button class="primary" id="play">▶&nbsp; Play the chase</button>
+    <button class="ghost" id="skip">⤼&nbsp; Next moment</button>
+    <div class="seg" id="speeds">
+      <button data-s="1">1×</button><button data-s="2" class="on">2×</button><button data-s="4">4×</button><button data-s="16">16×</button>
+    </div>
+    <button class="ghost" id="reset">Restart</button>
+    <label class="slider">alert me above <input type="range" id="thr" min="40" max="95" step="1" value="62"><b id="thrVal">62</b></label>
+  </div>
+
+  <div class="cols">
+    <section class="card">
+      <h2>moments that mattered <span id="wcount">—</span></h2>
+      <div class="wlist" id="wlist"><div class="empty">Nothing yet. The quiet overs are the point — when something matters, it lands here.</div></div>
+    </section>
+
+    <aside class="rail">
+      <section class="card">
+        <h2>your alerts</h2>
+        <div class="alist" id="alist"><div class="empty" style="padding:14px">No pings. Enjoy your evening.</div></div>
+      </section>
+      <section class="card">
+        <h2>scorecard <span id="scNote">live</span></h2>
+        <div class="sc" id="scorecard"></div>
+      </section>
+    </aside>
+  </div>
+
+  <section class="recap" id="recap" hidden>
+    <h3 id="rcTitle">Full time.</h3>
+    <p id="rcSub"></p>
+    <div class="rg">
+      <div><small>balls that decided it</small><b class="num" id="rcBalls">—</b></div>
+      <div><small>balls you'd have watched</small><b class="num" id="rcWatched">—</b></div>
+      <div><small>cricket time spent</small><b class="num" id="rcTime">—</b></div>
+      <div><small>time you got back</small><b class="num" id="rcSaved">—</b></div>
+    </div>
+    <div class="mini" id="rcMini"></div>
+  </section>
+
+  <footer>
+    <b>How the number works.</b> Win probability is solved exactly for every reachable state of the chase —
+    runs needed, balls left, wickets lost — using a phase-aware outcome model, then tension combines
+    time pressure, how hard the ask has become, whether the result is still live, and how much the next
+    over alone can swing it. It is a heuristic for attention, not a betting model.
+    <br><b>Demo note.</b> The match is a scripted T20 chase replayed ball by ball so the model can be watched
+    making calls in real time. No live feed is connected.
+  </footer>
+</div>
+
+<script src="engine.js"></script>
+<script>
+(function(){
+  "use strict";
+  var M = LOOKUP.build();
+  var BALLS = M.balls, N = BALLS.length;
+
+  var el = function(id){ return document.getElementById(id); };
+  var i = 0;               // balls revealed
+  var playing = false;
+  var speed = 2;
+  var threshold = 62;
+  var timer = null;
+  var aiOn = false;
+
+  var COLORS = { away:'#3a475c', ear:'#4d9cff', half:'#ffb020', now:'#ff4b3a' };
+  function colorFor(t){ return t>=80 ? COLORS.now : t>=62 ? COLORS.half : t>=40 ? COLORS.ear : COLORS.away; }
+
+  /* ---------- state ---------- */
+  function stateAt(n){
+    if (n <= 0) return { runs:0, wkts:0, balls:0, p:LOOKUP.pWin(0,0,0), strikerBefore:'the openers', tension:LOOKUP.tension(0,0,0) };
+    var b = BALLS[n-1];
+    var s = {
+      runs: b.runsAfter, wkts: b.wktsAfter, balls: b.idx, p: b.pAfter,
+      strikerBefore: b.strikerBefore, tension: b.tensionAfter
+    };
+    if (n >= N){
+      s.notOut = M.batters.filter(function(x){ return !x.out; })
+        .map(function(x){ return x.name + ' ' + x.runs + '*'; }).join(' and ');
+    }
+    return s;
+  }
+  function oversLabel(n){ return Math.floor(n/6) + '.' + (n%6); }
+  function fmtPct(p){ return Math.round(p*100) + '%'; }
+
+  /* ---------- render ---------- */
+  function render(){
+    var s = stateAt(i);
+    var last = i > 0 ? BALLS[i-1] : null;
+    var tPre = i > 0 ? last.tension : LOOKUP.tension(0,0,0);
+    var p = s.p;
+    var left = 120 - s.balls;
+    var need = Math.max(0, 188 - s.runs);
+
+    el('score').textContent = s.runs + '/' + s.wkts + ' (' + oversLabel(s.balls) + ')';
+    el('eqBig').textContent = need > 0 ? ('Need ' + need + ' off ' + left) : 'Won off the last ball';
+    el('eqSub').textContent = need > 0
+      ? 'Target 188 · ' + (s.balls? (need/(left/6)).toFixed(2) + ' an over' : 'chase beginning')
+      : '188/5 · 5 wickets in hand';
+    el('wpNum').textContent = fmtPct(p);
+    el('wpFill').style.width = Math.round(p*100) + '%';
+    el('wpNote').textContent = 'win expectancy · ' + (s.balls ? 'after ' + oversLabel(s.balls) : 'start of chase');
+    el('ballMeta').textContent = s.balls ? oversLabel(s.balls) : '0.0';
+
+    el('tVal').innerHTML = tPre + '<small>/100</small>';
+    el('tVal').style.color = colorFor(tPre);
+    var st = LOOKUP.statusFor(tPre);
+    el('tLabel').textContent = st.label;
+    el('tLabel').style.color = colorFor(tPre);
+    el('tBlurb').textContent = st.blurb;
+    el('tFill').style.width = tPre + '%';
+
+    var rd = LOOKUP.read(s, last);
+    el('readTag').textContent = rd.tag;
+    el('readL1').textContent = rd.line1;
+    el('readL2').textContent = rd.line2;
+
+    el('statRow').innerHTML =
+      stat('required rate', need > 0 && left > 0 ? (need/(left/6)).toFixed(1) : '—', 'rpo') +
+      stat('wickets left', 10 - s.wkts, '') +
+      stat('balls left', left, '') +
+      stat('model', fmtPct(p), 'win');
+
+    renderTimeline();
+    renderWatch();
+    renderAlerts();
+    renderScorecard();
+    if (i >= N && !playing) showRecap();
+    updatePlayButton();
+  }
+  function stat(label, v, unit){
+    return '<div class="stat"><small>' + label + '</small><b class="num">' + v +
+      (unit ? '<i>' + unit + '</i>' : '') + '</b></div>';
+  }
+
+  /* ---------- timeline ---------- */
+  function renderTimeline(){
+    var W = 1000, H = 96, bw = W / N, gap = 1.4;
+    var out = '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#ffb020"/><stop offset="1" stop-color="#ff4b3a"/></linearGradient></defs>';
+    for (var k = 0; k < N; k++){
+      var x = k * bw, t = k < i ? BALLS[k].tension : null;
+      var h = t === null ? 5 : Math.max(4, (t/100) * (H-8));
+      var y = H - h;
+      var fill = t === null ? '#1a212c' : colorFor(t);
+      var op = t === null ? 1 : (t >= threshold ? 1 : 0.72);
+      out += '<rect x="' + (x+gap/2).toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + (bw-gap).toFixed(2) +
+             '" height="' + h.toFixed(2) + '" rx="2" fill="' + fill + '" opacity="' + op + '"/>';
+    }
+    // threshold line
+    var ty = H - Math.max(4,(threshold/100)*(H-8));
+    out += '<line x1="0" y1="' + ty + '" x2="' + W + '" y2="' + ty + '" stroke="#eef2f8" stroke-opacity=".28" stroke-dasharray="4 5" stroke-width="1"/>';
+    // playhead
+    if (i > 0 && i < N){
+      var px = i * bw;
+      out += '<line x1="' + px + '" y1="0" x2="' + px + '" y2="' + H + '" stroke="#eef2f8" stroke-opacity=".55" stroke-width="1.2"/>';
+    }
+    el('tl').innerHTML = out;
+    el('tlNote').textContent = i ? (i + ' of ' + N + ' balls · dashed line = your alert threshold') : 'only the balls you have seen are lit';
+  }
+
+  /* ---------- watch list ---------- */
+  function renderWatch(){
+    var seen = BALLS.slice(0, i).filter(function(b){ return b.tension >= threshold || Math.abs(b.swing) >= 0.12; });
+    var box = el('wlist');
+    el('wcount').textContent = seen.length ? seen.length + ' in ' + i + ' balls' : '—';
+    if (!seen.length){
+      box.innerHTML = '<div class="empty">Nothing yet. The quiet overs are the point — when something matters, it lands here.</div>';
+      return;
+    }
+    box.innerHTML = seen.slice().reverse().slice(0, 14).map(function(b){
+      var swing = Math.abs(b.swing) >= 0.04 ? ' <em>' + (b.swing>0?'+':'') + Math.round(b.swing*100) + ' pts</em>' : '';
+      return '<div class="witem ' + (b.tension>=80?'hot':'') + '">' +
+        '<div class="ov mono">' + b.overLabel + '</div>' +
+        '<div class="tx">' + b.text + swing + '</div>' +
+        '<div class="tn" style="color:' + colorFor(b.tension) + '">' + b.tension + '<small>tension</small></div>' +
+      '</div>';
+    }).join('');
+  }
+
+  /* ---------- alerts ---------- */
+  function renderAlerts(){
+    var seen = BALLS.slice(0, i).filter(function(b){ return b.tension >= threshold; });
+    var box = el('alist');
+    if (!seen.length){
+      box.innerHTML = '<div class="empty" style="padding:14px">No pings. Enjoy your evening.</div>';
+      return;
+    }
+    box.innerHTML = seen.slice().reverse().slice(0, 8).map(function(b){
+      return '<div class="aitem ' + (b.tension>=80?'hot':'') + '">' +
+        '<span class="t mono">' + b.overLabel + '</span>' +
+        '<span><b style="color:#eef2f8">' + (b.wicket ? 'Wicket' : b.runs === 6 ? 'Six' : b.runs === 4 ? 'Four' : b.runs + ' run' + (b.runs===1?'':'s')) +
+        '</b> · ' + b.text.replace(/^(WICKET!|FOUR!|SIX!) /,'') + '</span></div>';
+    }).join('');
+    el('alist').scrollTop = 0;
+  }
+
+  /* ---------- scorecard ---------- */
+  function renderScorecard(){
+    var seen = BALLS.slice(0, i);
+    var bat = {}, bowl = {}, order = [];
+    seen.forEach(function(b){
+      if (!bat[b.batter]) { bat[b.batter] = {r:0, b:0, out:false}; order.push(b.batter); }
+      if (!bat[b.batter].outs) bat[b.batter].outs = 0;
+      if (!bowl[b.bowler]) bowl[b.bowler] = {b:0, r:0, w:0};
+      bowl[b.bowler].b++;
+      if (b.wicket){ bat[b.batter].out = true; bat[b.batter].how = 'b ' + b.bowler; bowl[b.bowler].w++; }
+      else { bat[b.batter].r += b.runs; bat[b.batter].b++; bowl[b.bowler].r += b.runs; }
+    });
+    var html = '<div class="grp">batting</div>';
+    if (!order.length) html += '<div class="r"><span class="n" style="color:#8e9cb2">First ball coming up.</span></div>';
+    order.forEach(function(n){
+      var s = bat[n];
+      html += '<div class="r"><span class="n">' + n + (s.out ? ' <span class="out">' + (s.how||'out') + '</span>' : ' <span style="color:#24e089">*</span>') + '</span>' +
+        '<span class="v num">' + s.r + ' (' + s.b + ')</span></div>';
+    });
+    html += '<div class="grp">bowling</div>';
+    var bo = Object.keys(bowl);
+    if (!bo.length) html += '<div class="r"><span class="n" style="color:#8e9cb2">—</span></div>';
+    bo.forEach(function(n){
+      var s = bowl[n];
+      html += '<div class="r"><span class="n">' + n + '</span><span class="v num">' + (s.b/6).toFixed(1) + '-0-' + s.r + '-' + s.w + '</span></div>';
+    });
+    el('scorecard').innerHTML = html;
+  }
+
+  /* ---------- recap ---------- */
+  var recapScrolled = false;
+  function showRecap(){
+    var rec = el('recap');
+    rec.hidden = false;
+    if (!recapScrolled){
+      recapScrolled = true;
+      setTimeout(function(){ rec.scrollIntoView({ behavior:'smooth', block:'nearest' }); }, 240);
+    }
+    var swung = BALLS.slice().sort(function(a,b){ return Math.abs(b.swing)-Math.abs(a.swing); }).slice(0,4);
+    var flagged = BALLS.filter(function(b){ return b.tension >= threshold || Math.abs(b.swing) >= 0.12; });
+    var watchedMin = Math.round(flagged.length * 90 / 60);
+    var deadEnd = M.dead.length ? M.dead[M.dead.length - 1].overLabel : '—';
+    var firstWatch = (M.clutch[0] || BALLS[0]).overLabel;
+    el('rcTitle').textContent = 'Mavericks win off the last ball.';
+    el('rcSub').textContent = 'Nothing was at stake for ' + M.dead.length + ' straight balls, up to ' + deadEnd +
+      '. Join at ' + firstWatch + ' and you still see every ball that changed this result — which is the ' +
+      'whole product: the model knew the filler was filler before you did.';
+    el('rcBalls').textContent = flagged.length;
+    el('rcWatched').textContent = flagged.length + ' / 120';
+    el('rcTime').textContent = watchedMin + ' min';
+    el('rcSaved').textContent = Math.max(0, 180 - watchedMin) + ' min';
+    el('rcMini').innerHTML = swung.map(function(b){
+      return '<div><span class="ov mono">' + b.overLabel + '</span><span>' + b.text +
+        ' <b style="color:' + colorFor(b.tension) + '">' + (b.swing>0?'+':'') + Math.round(b.swing*100) + ' pts</b></span></div>';
+    }).join('');
+  }
+
+  /* ---------- loop ---------- */
+  function updatePlayButton(){
+    var b = el('play');
+    if (i >= N){ b.textContent = '↻  Replay'; return; }
+    b.textContent = playing ? '❙❙  Pause' : (i === 0 ? '▶  Play the chase' : '▶  Resume');
+  }
+  function step(){
+    if (i >= N){ stop(); render(); return; }
+    i++;
+    render();
+    if (i >= N) stop();
+  }
+  function play(){
+    if (i >= N) { i = 0; }
+    playing = true;
+    clearInterval(timer);
+    timer = setInterval(function(){ step(); }, 1400 / speed);
+    updatePlayButton();
+  }
+  function stop(){
+    playing = false;
+    clearInterval(timer);
+    timer = null;
+    updatePlayButton();
+  }
+
+  el('play').addEventListener('click', function(){
+    if (playing) { stop(); return; }
+    play();
+  });
+  el('reset').addEventListener('click', function(){
+    stop(); i = 0; el('recap').hidden = true; recapScrolled = false; render();
+  });
+  el('skip').addEventListener('click', function(){
+    stop();
+    var j = i;
+    while (j < N && !(BALLS[j].tension >= threshold || Math.abs(BALLS[j].swing) >= 0.12)) j++;
+    i = Math.min(N, j + 1);
+    render();
+    var first = el('wlist').firstElementChild;
+    if (first) { first.style.transition = 'none'; first.style.boxShadow = '0 0 0 2px rgba(255,176,32,.6)';
+      setTimeout(function(){ first.style.boxShadow = 'none'; }, 1200); }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#speeds button'), function(b){
+    b.addEventListener('click', function(){
+      Array.prototype.forEach.call(document.querySelectorAll('#speeds button'), function(x){ x.classList.remove('on'); });
+      b.classList.add('on');
+      speed = +b.dataset.s;
+      if (playing) play();
+    });
+  });
+  el('thr').addEventListener('input', function(e){
+    threshold = +e.target.value;
+    el('thrVal').textContent = threshold;
+    el('tMark').style.left = threshold + '%';
+    el('tMarkLabel').textContent = 'your alert line ' + threshold;
+    renderTimeline(); renderWatch(); renderAlerts();
+  });
+  el('tl').addEventListener('click', function(e){
+    var r = e.currentTarget.getBoundingClientRect();
+    var frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    stop();
+    i = Math.max(1, Math.round(frac * N));
+    el('recap').hidden = true;
+    render();
+  });
+
+  /* ---------- analyst ---------- */
+  function nextWindow(){
+    for (var k = i; k < N; k++){
+      if (BALLS[k].tension >= threshold) return 'Your next alert is due around over ' + BALLS[k].overLabel.split('.')[0] + '.';
+    }
+    return 'There is no bigger moment left in this one.';
+  }
+  function localAnswer(q){
+    var s = stateAt(i), need = Math.max(0,188 - s.runs), left = 120 - s.balls;
+    var t = LOOKUP.tension(s.runs, s.wkts, s.balls);
+    var st = LOOKUP.statusFor(t);
+    var ql = (q||'').toLowerCase();
+    if (ql.indexOf('tension') > -1 || ql.indexOf('score work') > -1 || ql.indexOf('new') > -1){
+      return 'Tension is a 0-100 read of whether the next three overs can change this match. ' +
+        'Right now it is ' + t + ': ' + st.blurb.toLowerCase() + ' ' +
+        'It rises when the clock runs down, the ask gets harder, and the result is still live — ' +
+        'and it ignores big leads that are already safe.';
+    }
+    if (need <= 0) return 'It is done — Mavericks got there off the last ball. Nothing left to model.';
+    if (ql.indexOf('look away') > -1 || ql.indexOf('watching') > -1 || ql.indexOf('keep') > -1){
+      return t >= 80
+        ? 'Not now. ' + need + ' off ' + left + ' with ' + (10 - s.wkts) + ' wickets left — the model gives Mavericks ' +
+          fmtPct(s.p) + ', and one over here is worth more than the previous ten. Stay.'
+        : t >= 62
+          ? 'Half an eye. ' + need + ' off ' + left + ' is getting steep, but the model still has it at ' +
+            fmtPct(s.p) + '. The next wicket is the one to watch for.'
+          : 'Yes. Tension is ' + t + ' — the next three overs cannot decide this. ' + nextWindow();
+    }
+    return 'Mavericks need ' + need + ' off ' + left + ' balls (' + (left ? (need/(left/6)).toFixed(1) : '—') +
+      ' an over) with ' + (10 - s.wkts) + ' wickets in hand. The model has them at ' + fmtPct(s.p) +
+      ', and tension is ' + t + ' — ' + st.blurb.toLowerCase();
+  }
+  function ask(q){
+    var box = el('answer'), src = el('ansSrc'), body = el('ansBody');
+    box.classList.add('show');
+    var s = stateAt(i), b = i > 0 ? BALLS[i-1] : null;
+    if (!aiOn){
+      src.textContent = 'model analyst · local';
+      body.textContent = localAnswer(q);
+      return;
+    }
+    src.textContent = 'ai analyst';
+    body.textContent = 'Thinking…';
+    var payload = {
+      question: q,
+      state: {
+        score: s.runs + '/' + s.wkts, overs: oversLabel(s.balls), target: 188,
+        need: Math.max(0, 188 - s.runs), ballsLeft: 120 - s.balls, wicketsLeft: 10 - s.wkts,
+        winProb: Math.round(s.p*100), tension: LOOKUP.tension(s.runs, s.wkts, s.balls),
+        lastBall: b ? b.text : 'match starting', striker: s.strikerBefore
+      }
+    };
+    fetch('/api/read', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) })
+      .then(function(r){ if (!r.ok) throw new Error('no ai'); return r.json(); })
+      .then(function(d){
+        if (!d || !d.text) throw new Error('empty');
+        src.textContent = 'ai analyst';
+        body.textContent = d.text;
+      })
+      .catch(function(){
+        src.textContent = 'model analyst · local';
+        body.textContent = localAnswer(q);
+      });
+  }
+  el('askForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var v = el('askInput').value.trim();
+    if (v) ask(v);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(c){
+    c.addEventListener('click', function(){ ask(c.dataset.q); });
+  });
+  fetch('/api/health').then(function(r){ return r.json(); }).then(function(d){
+    aiOn = !!(d && d.ai);
+    el('aiPill').innerHTML = '<span class="dot"></span>' + (aiOn ? 'analyst: ai online' : 'analyst: local model');
+    if (aiOn) el('aiPill').classList.add('live');
+  }).catch(function(){
+    el('aiPill').innerHTML = '<span class="dot"></span>analyst: local model';
+  });
+
+  render();
+  setTimeout(function(){ play(); }, 600);
+})();
+</script>
+</body>
+</html>
