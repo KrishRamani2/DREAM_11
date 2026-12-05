@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import type { ChatCard } from '../lib/chatTypes';
-import { TOTAL_BALLS } from '../lib/pressure';
+import { bandFor, TOTAL_BALLS } from '../lib/pressure';
+import { BAND } from '../lib/bands';
 import { B, C, R, numeric } from '../theme';
 
 /**
  * Visual blocks the assistant can attach to a reply. Everything is drawn from
- * the live snapshot, in the same monochrome language as the board, so a chart
+ * the live snapshot, in the same visual language as the board, so a chart
  * inside the chat can never contradict the meter on the screen behind it.
  */
 export default function ChatCardView({ card }: { card: ChatCard }) {
@@ -48,6 +49,7 @@ function PressureBlock({
     .join(' ');
   const last = pts[pts.length - 1];
   const area = `${line} L${x(last.balls).toFixed(1)} ${H} L0 ${H} Z`;
+  const accent = BAND[bandFor(card.pressure)].color;
 
   return (
     <View>
@@ -67,21 +69,21 @@ function PressureBlock({
               y1={y(65)}
               x2={width}
               y2={y(65)}
-              stroke="#c9c9c9"
+              stroke={C.line}
               strokeWidth={1}
               strokeDasharray="4 4"
             />
-            <Path d={area} fill={C.ink} opacity={0.06} />
+            <Path d={area} fill={accent} opacity={0.1} />
             <Path
               d={line}
               fill="none"
-              stroke={C.ink}
+              stroke={accent}
               strokeWidth={1.8}
               strokeLinejoin="round"
               strokeLinecap="round"
             />
             <Circle cx={x(last.balls)} cy={y(last.pressure)} r={3.6} fill={C.white} />
-            <Circle cx={x(last.balls)} cy={y(last.pressure)} r={2.4} fill={C.ink} />
+            <Circle cx={x(last.balls)} cy={y(last.pressure)} r={2.4} fill={accent} />
           </Svg>
         </View>
       )}

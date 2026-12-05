@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { Breakdown, Read } from '../lib/pressure';
+import { BAND } from '../lib/bands';
 import { B, C, R, numeric } from '../theme';
 
 interface Part {
@@ -66,7 +67,10 @@ export default function WhyPanel({ read }: { read: Read }) {
                   <View
                     style={[
                       styles.fill,
-                      { width: `${Math.max(0, Math.min(1, pts / p.max)) * 100}%` },
+                      {
+                        width: `${Math.max(0, Math.min(1, pts / p.max)) * 100}%`,
+                        backgroundColor: BAND[read.band].color,
+                      },
                     ]}
                   />
                 </View>

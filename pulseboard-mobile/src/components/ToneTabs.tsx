@@ -11,6 +11,12 @@ const ITEMS: { key: Tone; icon: IconName; label: string }[] = [
   { key: 'hype', icon: 'flash', label: 'Hype' },
 ];
 
+const ACCENT: Record<Tone, string> = {
+  calm: C.calm,
+  nervous: C.nervous,
+  hype: C.hype,
+};
+
 export default function ToneTabs({
   tone,
   onTone,
@@ -28,7 +34,11 @@ export default function ToneTabs({
             onPress={() => onTone(key)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            style={({ pressed }) => [styles.item, on && styles.itemOn, pressed && { opacity: 0.85 }]}
+            style={({ pressed }) => [
+              styles.item,
+              on && { backgroundColor: ACCENT[key] },
+              pressed && { opacity: 0.85 },
+            ]}
           >
             <MaterialCommunityIcons name={icon} size={16} color={on ? C.white : C.ink} />
             <Text style={[styles.text, on && styles.textOn]}>{label}</Text>
@@ -59,7 +69,6 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: R.pill,
   },
-  itemOn: { backgroundColor: C.ink },
   text: { fontSize: 13, fontWeight: '700', color: C.ink, letterSpacing: -0.1 },
   textOn: { color: C.white, fontWeight: '800' },
 });

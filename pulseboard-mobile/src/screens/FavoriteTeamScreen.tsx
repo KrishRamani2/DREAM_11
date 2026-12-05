@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   fixtureNote: { fontSize: 11, lineHeight: 16, color: C.muted },
-  error: { fontSize: 11, lineHeight: 15, color: '#8b2020' },
+  error: { fontSize: 11, lineHeight: 15, color: C.hypeDeep },
   button: {
     alignItems: 'center',
     backgroundColor: C.ink,

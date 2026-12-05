@@ -10,6 +10,12 @@ const TONE: Record<Tone, string> = {
   hype: 'THE COMMENTATOR',
 };
 
+const TONE_COLOR: Record<Tone, { color: string; wash: string }> = {
+  calm: { color: C.calm, wash: C.calmSoft },
+  nervous: { color: C.nervous, wash: C.nervousSoft },
+  hype: { color: C.hype, wash: C.hypeSoft },
+};
+
 export default function ReadCard({
   insight,
   tone,
@@ -17,6 +23,8 @@ export default function ReadCard({
   insight: Insight;
   tone: Tone;
 }) {
+  const accent = TONE_COLOR[tone];
+
   return (
     <View style={styles.card}>
       <View style={styles.decor} pointerEvents="none">
@@ -27,13 +35,13 @@ export default function ReadCard({
 
       <View style={styles.head}>
         <View style={styles.icon}>
-          <MaterialCommunityIcons name="message-outline" size={15} color={C.ink} />
+          <MaterialCommunityIcons name="message-outline" size={15} color={accent.color} />
         </View>
         <Text style={styles.eyebrow}>THE READ</Text>
         <View style={{ flex: 1 }} />
-        <View style={styles.chip}>
-          <MaterialCommunityIcons name="microphone-outline" size={11} color={C.ink} />
-          <Text style={styles.chipText}>{TONE[tone]}</Text>
+        <View style={[styles.chip, { borderColor: accent.color, backgroundColor: accent.wash }]}>
+          <MaterialCommunityIcons name="microphone-outline" size={11} color={accent.color} />
+          <Text style={[styles.chipText, { color: accent.color }]}>{TONE[tone]}</Text>
         </View>
       </View>
 

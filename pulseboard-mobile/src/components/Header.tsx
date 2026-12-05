@@ -24,7 +24,12 @@ export default function Header({
 
       <View style={styles.right}>
         <View style={styles.status}>
-          <View style={[styles.dot, (!playing || scheduled) && { backgroundColor: C.faint }]} />
+          <View
+            style={[
+              styles.dot,
+              !playing && !scheduled && { backgroundColor: C.faint },
+            ]}
+          />
           <Text style={styles.statusText}>
             {scheduled ? 'DEMO' : playing ? 'LIVE' : 'PAUSED'}
           </Text>
@@ -94,7 +99,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.ink },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.calm },
   statusText: {
     fontSize: 9,
     fontWeight: '800',

@@ -2,7 +2,8 @@
 
 The native version of PulseBoard: a second-screen pressure meter for a T20 run chase. Same
 model, same copy and same numbers as the web app in `../pulseboard`, rebuilt with React Native
-and Expo SDK 58 in a monochrome, editorial style — white paper, black ink, outlined cards.
+and Expo SDK 58 in a daylight-readable navy, white and slate palette, with emerald, amber and
+crimson pressure accents.
 
 The assistant in the chat is served by [`../pulseboard-server`](../pulseboard-server): this app
 holds no provider keys.
@@ -29,8 +30,9 @@ On a physical phone `127.0.0.1` is the phone itself, so set it to your machine's
 (`http://192.168.1.20:8788`) and run the server with `HOST=0.0.0.0`. The chat header shows what
 the backend reported: `GROQ + TAVILY`, `GROQ`, `NO KEY`, or `OFFLINE` if it is not reachable.
 
-`react-native-svg`, `react-native-safe-area-context`, `@react-native-async-storage/async-storage`
-and `@expo/vector-icons` all ship inside Expo Go, so no dev build is needed to try it.
+`react-native-svg`, `react-native-safe-area-context`, `expo-image`,
+`@react-native-async-storage/async-storage` and `@expo/vector-icons` all ship inside Expo Go, so
+no dev build is needed to try it.
 
 Checks:
 
@@ -41,9 +43,9 @@ npm run bundle:ios     # full Metro bundle for iOS (also: bundle:android, bundle
 
 ## What's in it
 
-- **Hero card** — the chase score, a 300° needle in black with ticks, the pressure verdict and
-  a runs-needed/delta chip, over the stadium photograph (`assets/stadium-bg.webp`) used as a
-  full-bleed background (cover, centred) behind the meter.
+- **Hero card** — the chase score, a 300° pressure arc colored by the current state, the pressure
+  verdict and a runs-needed/delta chip, over the supplied stadium photograph
+  (`assets/stadium-pitch.png`) used as a full-bleed, bottom-aligned background behind the meter.
 - **Four stat tiles** — required rate (with a sparkline of the rate through the innings), last
   six overs (bar graphic), wickets left (dot row) and projection (dashed trend, "on track" or
   "n short").
@@ -62,10 +64,11 @@ npm run bundle:ios     # full Metro bundle for iOS (also: bundle:android, bundle
 The demo is the source of truth for the pressure meter: there is no way to type in a score. The
 pressure model is shared with the web app as pure TypeScript, so both apps agree on the maths.
 
-- **Favourite-team welcome** — the first launch asks for a favourite team before showing the
-  meter. The choice is saved in AsyncStorage. If that team has a future published fixture in the
-  Dec 2026–Jan 2027 calendar, its scripted demo meter opens automatically; otherwise the standard
-  demo chase opens. The chatbot receives the saved preference.
+- **First launch** — the animated `assets/intro.gif` plays once, then asks for a favourite team
+  before showing the meter. The choice is saved in AsyncStorage. If that team has a future
+  published fixture in the Dec 2026–Jan 2027 calendar, its scripted demo meter opens automatically;
+  otherwise the standard demo chase opens. Later launches skip the intro and welcome screen, and
+  the chatbot receives the saved preference.
 
 - **Match picker** — the bar under the header opens a calendar for December 2026 and January 2027.
   It lists published India-linked international fixtures and BCCI domestic tournament windows,
@@ -121,8 +124,8 @@ src/components/             Header, ToneTabs, Hero, Gauge, StatTiles, ReadCard,
 src/lib/                    pressure.ts, insights.ts, demoMatch.ts, bands.ts,
                             bot.ts (offline reader), orchestrator.ts (API client),
                             chatTypes.ts, config.ts (backend URL)
-src/theme.ts                monochrome tokens (colour, radii, border widths)
-src/types/assets.d.ts       asset module declarations (.webp / .png)
+src/theme.ts                Pitch & Pulse color tokens (color, radii, border widths)
+src/types/assets.d.ts       asset module declarations (.webp / .png / .gif)
 ```
 
 ## Differences from the web app

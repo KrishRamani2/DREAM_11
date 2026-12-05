@@ -44,7 +44,6 @@ export default function Gauge({
   const size = Math.min(maxSize, width);
   const height = (size * VIEW_H) / VIEW_W;
   const anim = useRef(new Animated.Value(value)).current;
-  const filled = band === 'hot' || band === 'critical';
 
   useEffect(() => {
     Animated.timing(anim, {
@@ -72,7 +71,7 @@ export default function Gauge({
         <AnimatedPath
           d={ARC}
           fill="none"
-          stroke={C.ink}
+          stroke={meta.color}
           strokeWidth={15}
           strokeLinecap="round"
           strokeDasharray={ARC_LENGTH}
@@ -108,13 +107,18 @@ export default function Gauge({
         </Text>
         <Text style={styles.caption}>PRESSURE / 100</Text>
 
-        <View style={[styles.pill, filled && styles.pillOn]}>
+        <View
+          style={[
+            styles.pill,
+            { borderColor: meta.color, backgroundColor: meta.wash },
+          ]}
+        >
           <MaterialCommunityIcons
             name={ICON[band]}
             size={12}
-            color={filled ? C.white : C.ink}
+            color={meta.color}
           />
-          <Text style={[styles.pillText, filled && { color: C.white }]}>
+          <Text style={[styles.pillText, { color: meta.color }]}>
             {meta.label.toUpperCase()}
           </Text>
         </View>
@@ -154,6 +158,5 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     backgroundColor: C.white,
   },
-  pillOn: { backgroundColor: C.ink },
   pillText: { fontSize: 9.5, fontWeight: '800', letterSpacing: 1.2, color: C.ink },
 });

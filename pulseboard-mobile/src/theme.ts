@@ -1,24 +1,30 @@
 import type { TextStyle } from 'react-native';
 
-/**
- * Monochrome editorial palette: white paper, black ink, one weight of grey for
- * secondary copy. Colour is deliberately absent — the design carries meaning
- * through weight and outline, not hue.
- */
 export const C = {
-  bg: '#ffffff',
-  paper: '#fafafa',
-  ink: '#0a0a0a',
-  inkSoft: '#2e2e2e',
-  body: '#454545',
-  muted: '#6d6d6d',
-  faint: '#9b9b9b',
-  line: '#0d0d0d',
-  hair: '#e9e9e9',
-  hairSoft: '#f2f2f2',
-  fill: '#f3f3f3',
-  black: '#0a0a0a',
-  white: '#ffffff',
+  bg: '#F8FAFC',
+  paper: '#F1F5F9',
+  ink: '#0F172A',
+  inkSoft: '#334155',
+  body: '#334155',
+  muted: '#64748B',
+  faint: '#94A3B8',
+  line: '#E2E8F0',
+  hair: '#E2E8F0',
+  hairSoft: '#F1F5F9',
+  fill: '#F1F5F9',
+  black: '#0F172A',
+  white: '#FFFFFF',
+  blue: '#2563EB',
+  blueSoft: '#EFF6FF',
+  calm: '#10B981',
+  calmDeep: '#059669',
+  calmSoft: '#ECFDF5',
+  nervous: '#F59E0B',
+  nervousDeep: '#B45309',
+  nervousSoft: '#FFFBEB',
+  hype: '#EF4444',
+  hypeDeep: '#B91C1C',
+  hypeSoft: '#FEF2F2',
 } as const;
 
 export const R = {

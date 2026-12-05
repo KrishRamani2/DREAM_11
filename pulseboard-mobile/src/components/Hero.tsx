@@ -1,8 +1,9 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import STADIUM_BG from '../../assets/stadium-bg.webp';
+import STADIUM_BG from '../../assets/stadium-pitch.png';
 import type { Match } from '../lib/demoMatch';
 import type { Read, Snapshot } from '../lib/pressure';
+import { BAND } from '../lib/bands';
 import Gauge from './Gauge';
 import { B, C, R, numeric } from '../theme';
 
@@ -20,6 +21,7 @@ export default function Hero({
   delta: number;
 }) {
   const progress = Math.max(0, Math.min(1, snapshot.runs / Math.max(1, snapshot.target)));
+  const accent = BAND[read.band].color;
   const overs = `${Math.floor(snapshot.balls / 6)}.${snapshot.balls % 6}`;
   const deltaText =
     delta === 0
@@ -32,7 +34,7 @@ export default function Hero({
         <Image
           source={STADIUM_BG}
           style={{ width: '100%', height: '100%' }}
-          resizeMode="cover"
+          resizeMode="stretch"
         />
       </View>
 
@@ -55,7 +57,12 @@ export default function Hero({
           </View>
 
           <View style={styles.track}>
-            <View style={[styles.trackFill, { width: `${progress * 100}%` }]} />
+            <View
+              style={[
+                styles.trackFill,
+                { width: `${progress * 100}%`, backgroundColor: accent },
+              ]}
+            />
           </View>
         </View>
 
@@ -73,7 +80,7 @@ export default function Hero({
       </View>
 
       <View style={styles.verdictRow}>
-        <MaterialCommunityIcons name="flag-checkered" size={15} color={C.ink} />
+        <MaterialCommunityIcons name="flag-checkered" size={15} color={accent} />
         <Text style={styles.verdict}>{read.verdict}</Text>
       </View>
 
@@ -102,7 +109,14 @@ const styles = StyleSheet.create({
     minHeight: 420,
     overflow: 'hidden',
   },
-  photo: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  photo: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    overflow: 'hidden',
+  },
   scoreRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   meta: {
@@ -122,7 +136,7 @@ const styles = StyleSheet.create({
     width: '62%',
     overflow: 'hidden',
   },
-  trackFill: { height: 3, borderRadius: 2, backgroundColor: C.ink },
+  trackFill: { height: 3, borderRadius: 2, backgroundColor: C.calm },
   opp: { marginTop: 2, fontSize: 15, fontWeight: '900', color: C.ink, letterSpacing: -0.3 },
   gaugeWrap: { alignItems: 'center', marginTop: 2 },
   verdictRow: {

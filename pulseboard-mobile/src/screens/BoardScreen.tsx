@@ -68,7 +68,7 @@ export default function BoardScreen({
 
           {chase.match.scheduled && (
             <View style={styles.demoNotice}>
-              <MaterialCommunityIcons name="information-outline" size={14} color={C.ink} />
+              <MaterialCommunityIcons name="information-outline" size={14} color={C.blue} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.demoNoticeTitle}>SIMULATED T20 METER</Text>
                 <Text style={styles.demoNoticeText}>

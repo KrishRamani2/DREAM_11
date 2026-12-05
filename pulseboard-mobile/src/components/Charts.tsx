@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
-import { TOTAL_BALLS, type BallEvent, type HistoryPoint } from '../lib/pressure';
+import { bandFor, TOTAL_BALLS, type BallEvent, type HistoryPoint } from '../lib/pressure';
+import { BAND } from '../lib/bands';
 import { C, numeric } from '../theme';
 
 const H = 104;
@@ -21,6 +22,7 @@ export function PressureChart({
     .join(' ');
   const last = pts[pts.length - 1];
   const area = `${line} L${x(last.balls).toFixed(1)} ${H} L0 ${H} Z`;
+  const accent = BAND[bandFor(last.pressure)].color;
 
   return (
     <Svg width={width} height={H}>
@@ -30,23 +32,23 @@ export function PressureChart({
         y1={y(65)}
         x2={width}
         y2={y(65)}
-        stroke="#c9c9c9"
+        stroke={C.line}
         strokeWidth={1}
         strokeDasharray="4 4"
       />
       <Line x1={x(36)} y1={0} x2={x(36)} y2={H} stroke={C.hairSoft} strokeWidth={1} />
       <Line x1={x(90)} y1={0} x2={x(90)} y2={H} stroke={C.hairSoft} strokeWidth={1} />
-      <Path d={area} fill={C.ink} opacity={0.06} />
+      <Path d={area} fill={accent} opacity={0.1} />
       <Path
         d={line}
         fill="none"
-        stroke={C.ink}
+        stroke={accent}
         strokeWidth={2}
         strokeLinejoin="round"
         strokeLinecap="round"
       />
       <Circle cx={x(last.balls)} cy={y(last.pressure)} r={4.5} fill={C.white} />
-      <Circle cx={x(last.balls)} cy={y(last.pressure)} r={3} fill={C.ink} />
+      <Circle cx={x(last.balls)} cy={y(last.pressure)} r={3} fill={accent} />
     </Svg>
   );
 }

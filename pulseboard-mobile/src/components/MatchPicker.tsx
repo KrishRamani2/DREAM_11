@@ -101,7 +101,7 @@ export default function MatchPicker({
 
         <View style={styles.change}>
           <Text style={styles.changeText}>CALENDAR</Text>
-          <MaterialCommunityIcons name="calendar-month-outline" size={13} color={C.ink} />
+          <MaterialCommunityIcons name="calendar-month-outline" size={13} color={C.blue} />
         </View>
       </Pressable>
 
@@ -140,7 +140,7 @@ export default function MatchPicker({
                 accessibilityLabel="Previous month"
                 style={[styles.monthArrow, safeMonthIndex === 0 && styles.disabled]}
               >
-                <MaterialCommunityIcons name="chevron-left" size={18} color={C.ink} />
+                <MaterialCommunityIcons name="chevron-left" size={18} color={C.blue} />
               </Pressable>
               <Text style={styles.monthTitle}>{currentMonth.label}</Text>
               <Pressable
@@ -150,7 +150,7 @@ export default function MatchPicker({
                 accessibilityLabel="Next month"
                 style={[styles.monthArrow, safeMonthIndex === MONTHS.length - 1 && styles.disabled]}
               >
-                <MaterialCommunityIcons name="chevron-right" size={18} color={C.ink} />
+                <MaterialCommunityIcons name="chevron-right" size={18} color={C.blue} />
               </Pressable>
             </View>
 
@@ -247,13 +247,13 @@ export default function MatchPicker({
                         <MaterialCommunityIcons
                           name={active ? 'check-circle' : 'chevron-right'}
                           size={18}
-                          color={active ? C.ink : C.muted}
+                          color={active ? C.blue : C.muted}
                         />
                       ) : (
                         <MaterialCommunityIcons
                           name="calendar-clock-outline"
                           size={16}
-                          color={C.faint}
+                          color={C.blue}
                         />
                       )}
                     </Pressable>
@@ -268,7 +268,7 @@ export default function MatchPicker({
                       hitSlop={6}
                       style={styles.source}
                     >
-                      <MaterialCommunityIcons name="open-in-new" size={13} color={C.muted} />
+                      <MaterialCommunityIcons name="open-in-new" size={13} color={C.blue} />
                     </Pressable>
                   </View>
                 );
@@ -285,7 +285,7 @@ export default function MatchPicker({
               <MaterialCommunityIcons
                 name={showDemos ? 'chevron-up' : 'chevron-down'}
                 size={16}
-                color={C.ink}
+                color={C.blue}
               />
             </Pressable>
 
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  changeText: { fontSize: 7.6, fontWeight: '800', letterSpacing: 0.8, color: C.ink },
+  changeText: { fontSize: 7.6, fontWeight: '800', letterSpacing: 0.8, color: C.blue },
   wrap: { flex: 1, justifyContent: 'flex-end' },
   backdrop: {
     position: 'absolute',
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(10,10,10,0.35)',
+    backgroundColor: 'rgba(15,23,42,0.4)',
   },
   sheet: {
     height: '94%',
@@ -406,11 +406,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  daySelected: { backgroundColor: C.ink },
+  daySelected: { backgroundColor: C.blue },
   dayText: { fontSize: 10, fontWeight: '700', color: C.ink },
   dayTextSelected: { color: C.white },
   dots: { position: 'absolute', bottom: 3, flexDirection: 'row', gap: 2 },
-  dot: { width: 3.5, height: 3.5, borderRadius: 2, backgroundColor: C.ink },
+  dot: { width: 3.5, height: 3.5, borderRadius: 2, backgroundColor: C.blue },
   windowDot: { width: 3.5, height: 3.5, borderRadius: 2, backgroundColor: C.faint },
   dotSelected: { backgroundColor: C.white },
   dayHead: {
@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   eventMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  eventActive: { backgroundColor: C.hairSoft },
+  eventActive: { backgroundColor: C.blueSoft },
   tournamentEvent: { borderColor: C.hair, backgroundColor: C.paper },
   eventTitle: { fontSize: 11.5, fontWeight: '900', color: C.ink },
   eventMeta: { fontSize: 8.8, fontWeight: '700', color: C.muted },
