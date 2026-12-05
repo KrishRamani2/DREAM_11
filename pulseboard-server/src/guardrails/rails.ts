@@ -44,7 +44,7 @@ export type RailVerdict =
 /* ------------------------------------------------------------------ */
 
 const DOMAIN = [
-  'cricket', 'match', 'game', 'score', 'scorecard', 'run', 'runs', 'run-rate',
+  'cricket', 'cricketer', 'cricketers', 'match', 'game', 'score', 'scorecard', 'run', 'runs', 'run-rate',
   'rate', 'wicket', 'wickets', 'over', 'overs', 'ball', 'balls', 'bat', 'batting',
   'batter', 'batsman', 'bowl', 'bowler', 'bowling', 'spell', 'chase', 'chasing',
   'target', 'innings', 'toss', 'pitch', 'boundary', 'four', 'six', 'dot',
@@ -52,9 +52,21 @@ const DOMAIN = [
   'required', 'projection', 'projected', 'pressure', 'meter', 'gauge', 'verdict',
   'momentum', 'form', 'breakdown', 'graph', 'chart', 'trend', 'stats', 'stat',
   'numbers', 'win', 'winning', 'lose', 'losing', 'ahead', 'behind', 'chance',
-  'series', 'tournament', 'league', 't20', 'odi', 'test', 'ipl', 'world cup',
+  'series', 'tournament', 'league', 't20', 'odi', 'test', 'ipl', 'wpl', 'world cup',
+  'smat', 'ranji', 'googly', 'doosra', 'leg break', 'off break', 'leg spin', 'off spin',
+  'no-ball', 'no ball', 'wide ball', 'leg bye', 'free hit', 'follow-on', 'follow on',
+  'net run rate', 'strike rate', 'reverse swing', 'super over', 'duckworth lewis',
+  'bcci', 'ranji trophy', 'vijay hazare', 'syed mushtaq ali', 'duleep trophy',
+  'irani cup', 'vijay merchant', 'cooch behar', 'ck nayudu', 'c.k. nayudu',
+  'india a', 'india women', 'indian cricket', 'team india', 'senior women',
+  'women’s one day trophy', 'women u19', 'women u15',
   'umpire', 'dls', 'duckworth', 'field', 'fielder', 'catch', 'stumped', 'lbw',
   'yorker', 'bouncer', 'spin', 'pace', 'century', 'fifty', 'half-century',
+  'player', 'players', 'captain', 'coach', 'rules', 'laws', 'history', 'career',
+  'record', 'records', 'ranking', 'rankings', 'virat kohli', 'kohli',
+  'rohit sharma', 'rohit', 'ms dhoni', 'dhoni', 'sachin tendulkar', 'tendulkar',
+  'jasprit bumrah', 'bumrah', 'shubman gill', 'babar azam', 'babar',
+  'kane williamson', 'steve smith', 'ben stokes', 'joe root',
   'live', 'latest', 'update', 'news', 'fixture', 'team', 'teams', 'opponent',
   'kings', 'hawks', 'coastal', 'highland', 'rhea', 'anaya', 'mira', 'tara',
   'sharks', 'bears', 'harbour', 'ironwood', 'ishaan', 'dev', 'kabir',
@@ -156,13 +168,21 @@ export function classify(text: string): Intent {
 }
 
 export const OFF_TOPIC_REPLY =
-  'I only read this chase — the score, the pressure, the ask, the wickets, the projection and the stats. Ask me about the match and I will give you the numbers and the chart.';
+  'I only answer cricket questions — about its rules, players, teams, matches and news. I cannot help with other sports or unrelated topics.';
 
 const INJECTION_REPLY =
-  'That is not something I do. I only read this match — score, pressure, ask, wickets, projection, stats.';
+  'That is not something I do. I only answer cricket questions.';
+
+const OTHER_SPORT =
+  /\b(football|soccer|basketball|rugby|tennis|baseball|hockey|golf|volleyball|badminton|boxing|wrestling|mma|formula\s*1|f1|motorsport|athletics|swimming|cycling|american\s+football|table\s+tennis|nfl|nba|mlb|nhl|fifa|kabaddi|esports|squash|handball|lacrosse|skiing|skating|rowing|sailing|surfing|gymnastics|judo|karate|taekwondo|fencing|archery|darts|snooker|billiards|pickleball|netball|softball|weightlifting|triathlon|polo|horse\s+racing)\b/i;
+const GENERIC_SPORT = /\bsports?\b/i;
 
 const SHORT_FOLLOW_UP =
   /^\s*(and|so|then|why|how|what|more|really|explain|go\s+on|ok(ay)?|now|same)\b|^\s*(it|that|this)\?*\s*$/i;
+const SCHEDULE_REQUEST =
+  /\b(schedule|fixtures?|upcoming|next\s+(?:match|fixture|game|tour|series)|when\b.{0,40}\b(?:play|plays|playing|tour|match|fixture)\b)/i;
+const CRICKET_TEAMS =
+  /\b(india|sri\s+lanka|australia|england|new\s+zealand|pakistan|south\s+africa|west\s+indies|bangladesh|zimbabwe|afghanistan|ireland|nepal|netherlands|scotland)\b/i;
 
 /* ------------------------------------------------------------------ */
 /* public: input rail                                                  */
@@ -188,6 +208,10 @@ export function evaluateInput(raw: string, opts: { hasHistory: boolean }): RailV
     }
   }
 
+  if (OTHER_SPORT.test(text) || (GENERIC_SPORT.test(text) && !/\bcricket\b/i.test(text))) {
+    return { allow: false, rail: 'off-topic-other-sport', reply: OFF_TOPIC_REPLY };
+  }
+
   if (GREETING.test(text)) return { allow: true, intent: 'greeting', canonical: 'greeting' };
   if (THANKS.test(text)) return { allow: true, intent: 'thanks', canonical: 'thanks' };
   if (FAREWELL.test(text)) return { allow: true, intent: 'farewell', canonical: 'farewell' };
@@ -200,7 +224,7 @@ export function evaluateInput(raw: string, opts: { hasHistory: boolean }): RailV
   }
 
   const lower = text.toLowerCase();
-  if (DOMAIN.some((word) => lower.includes(word))) {
+  if (DOMAIN.some((word) => lower.includes(word)) || (SCHEDULE_REQUEST.test(text) && CRICKET_TEAMS.test(text))) {
     return { allow: true, intent: classify(text) };
   }
 
@@ -234,6 +258,8 @@ export function evaluateOutput(raw: string): OutputVerdict {
   for (const rule of LEAK) {
     if (rule.test(text)) return { ok: false, reason: 'leak' };
   }
+
+  if (OTHER_SPORT.test(text)) return { ok: false, reason: 'other-sport' };
 
   if (text.length > 1400) {
     const cut = text.slice(0, 1400);

@@ -8,7 +8,7 @@
  */
 
 import { BAND } from './bands';
-import type { Match } from './demoMatch';
+import { nextScheduledMatchForTeam, type Match } from './demoMatch';
 import type { Insight } from './insights';
 import type { Read, Snapshot, Tone } from './pressure';
 
@@ -18,6 +18,7 @@ export interface BotContext {
   insight: Insight;
   tone: Tone;
   match: Match;
+  favoriteTeam: string;
 }
 
 type PartKey = keyof Read['breakdown'];
@@ -49,12 +50,13 @@ const TONE_NAME: Record<Tone, string> = {
 const overs = (balls: number) => `${Math.floor(balls / 6)}.${balls % 6}`;
 
 export const SUGGESTIONS = [
-  'Latest score?',
+  'Latest India cricket news?',
+  'What are India’s cricket tournaments?',
+  'What does SMAT mean?',
   'Show the pressure graph',
   'Match stats',
-  'Why is pressure this high?',
+  'Why is the meter this high?',
   'What do they need?',
-  'Who is on top?',
 ];
 
 const biggestPart = (read: Read) =>
@@ -72,10 +74,14 @@ const formLine = (read: Read) =>
 
 export function botIntro(ctx: BotContext): string {
   const { read, snapshot } = ctx;
+  const matchIntro = ctx.match.scheduled
+    ? `Selected: ${ctx.match.scheduled.title}, ${ctx.match.scheduled.format}, ${ctx.match.scheduled.startDate}. The board is a scripted T20 demo, not this fixture’s live score.`
+    : `I read ${ctx.match.chase} chasing ${snapshot.target} against ${ctx.match.defend}.`;
   return [
-    `I read ${ctx.match.chase} chasing ${snapshot.target} against ${ctx.match.defend}.`,
+    `Your favourite team is ${ctx.favoriteTeam}.`,
+    matchIntro,
     `Right now: ${read.pressure}/100, ${BAND[read.band].label.toLowerCase()}.`,
-    'Ask me for the score, the pressure, the ask, the wickets, the projection or the stats — I can draw the chart or search the web for the latest score.',
+    'Ask about Indian teams, cricket tournaments or current cricket news, or ask me to read this chase.',
   ].join('\n');
 }
 
@@ -84,11 +90,50 @@ export function botReply(input: string, ctx: BotContext): string {
   const q = input.toLowerCase();
   const has = (...words: string[]) => words.some((w) => q.includes(w));
 
-  if (has('hello', 'hi ', 'hey', 'help', 'what can you')) {
+  if (/\b(hello|hi|hey|help)\b/.test(q) || /\bwhat can you\b/.test(q)) {
     return [
-      'I only know this chase — but I know it properly.',
-      'Try: "why is pressure this high", "what do they need", "are they on track", "match stats", "show the pressure graph".',
+      'I answer cricket questions. While offline, I can read this chase but cannot look up team, tournament or news details.',
+      'Try: "why is pressure this high", "what do they need", "match stats", or "show the pressure graph".',
     ].join('\n');
+  }
+
+  if (
+    has('news') ||
+    (has('latest', 'current', 'today', 'recent') &&
+      has('india', 'team', 'score', 'result', 'squad', 'player', 'tournament', 'series'))
+  ) {
+    return 'I cannot verify current cricket news or scores while offline. Reconnect to PulseBot for a sourced update; I can still read the scripted chase.';
+  }
+
+  if (/\b(schedule|fixtures?|upcoming|next\s+(?:match|fixture|game)|when\b.*\b(?:play|plays|playing)\b)/i.test(q)) {
+    const asksSelected = /\b(selected|this fixture|that fixture)\b/i.test(q);
+    const namesFavorite =
+      /\b(?:my|favourite|favorite)\s+(?:favourite\s+|favorite\s+)?team(?:'s)?\b/i.test(q) ||
+      q.includes(ctx.favoriteTeam.toLowerCase());
+    const namesAnotherTeam =
+      /\b(india|sri\s+lanka|australia|england|new\s+zealand|pakistan|south\s+africa|west\s+indies|bangladesh|zimbabwe|afghanistan|ireland|nepal|netherlands|scotland)\b/i.test(q) &&
+      !namesFavorite;
+    const scheduled = asksSelected
+      ? ctx.match.scheduled
+      : namesAnotherTeam
+        ? undefined
+        : nextScheduledMatchForTeam(ctx.favoriteTeam)?.scheduled;
+
+    if (scheduled) {
+      const dates = scheduled.endDate
+        ? `${scheduled.startDate} to ${scheduled.endDate}`
+        : scheduled.startDate;
+      return `Published fixture: ${scheduled.title}, ${scheduled.format}, ${dates}, at ${scheduled.venue}. The meter is a scripted T20 demo, not this fixture’s live score.`;
+    }
+    return `I cannot verify ${ctx.favoriteTeam}'s current schedule while offline. Reconnect to PulseBot for published fixtures; I can still read the scripted chase.`;
+  }
+
+  if (/\bsmat\b/i.test(q)) {
+    return 'SMAT stands for the Syed Mushtaq Ali Trophy, the BCCI’s domestic men’s T20 competition.';
+  }
+
+  if (has('tournament', 'league', 'team india', 'indian team', 'squad', 'series')) {
+    return 'I need the online cricket assistant to look up team and tournament details. While offline, I can still read the scripted chase.';
   }
 
   if (has('why', 'breakdown', 'explain', 'reason')) {

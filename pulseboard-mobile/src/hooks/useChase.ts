@@ -4,8 +4,8 @@ import { DEFAULT_MATCH_ID, MATCHES, matchById, matchTitle } from '../lib/demoMat
 import { insightFor } from '../lib/insights';
 import { buildSnapshot, readPressure, type Snapshot, type Tone } from '../lib/pressure';
 
-export function useChase() {
-  const [matchId, setMatchId] = useState(DEFAULT_MATCH_ID);
+export function useChase(initialMatchId = DEFAULT_MATCH_ID) {
+  const [matchId, setMatchId] = useState(initialMatchId);
   const [idx, setIdx] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(2);

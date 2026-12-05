@@ -7,6 +7,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useChase } from '../hooks/useChase';
 import Header from '../components/Header';
@@ -22,10 +23,16 @@ import ChatbotSheet from './ChatbotSheet';
 import { BallStrip, PressureChart } from '../components/Charts';
 import { B, C, R, numeric } from '../theme';
 
-export default function BoardScreen() {
+export default function BoardScreen({
+  favoriteTeam,
+  initialMatchId,
+}: {
+  favoriteTeam: string;
+  initialMatchId: string;
+}) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const chase = useChase();
+  const chase = useChase(initialMatchId);
   const [why, setWhy] = useState(false);
   const [chat, setChat] = useState(false);
 
@@ -41,7 +48,12 @@ export default function BoardScreen() {
         { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right },
       ]}
     >
-      <Header playing={chase.playing} whyOpen={why} onWhy={() => setWhy((v) => !v)} />
+      <Header
+        playing={chase.playing}
+        scheduled={Boolean(chase.match.scheduled)}
+        whyOpen={why}
+        onWhy={() => setWhy((v) => !v)}
+      />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -53,6 +65,19 @@ export default function BoardScreen() {
             matches={chase.matches}
             onPick={chase.pickMatch}
           />
+
+          {chase.match.scheduled && (
+            <View style={styles.demoNotice}>
+              <MaterialCommunityIcons name="information-outline" size={14} color={C.ink} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.demoNoticeTitle}>SIMULATED T20 METER</Text>
+                <Text style={styles.demoNoticeText}>
+                  {chase.match.scheduled.series} · {chase.match.scheduled.startDate}. This
+                  scripted chase is not the scheduled match’s live score.
+                </Text>
+              </View>
+            </View>
+          )}
 
           <ToneTabs tone={chase.tone} onTone={chase.setTone} />
 
@@ -172,6 +197,7 @@ export default function BoardScreen() {
           insight: chase.insight,
           tone: chase.tone,
           match: chase.match,
+          favoriteTeam,
         }}
       />
     </View>
@@ -187,6 +213,19 @@ const styles = StyleSheet.create({
     backgroundColor: C.white,
     padding: 14,
   },
+  demoNotice: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: C.hair,
+    borderRadius: R.tile,
+    backgroundColor: C.paper,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+  },
+  demoNoticeTitle: { fontSize: 8, fontWeight: '900', letterSpacing: 1, color: C.ink },
+  demoNoticeText: { fontSize: 9.5, lineHeight: 13, color: C.muted },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   eyebrow: { fontSize: 9.5, fontWeight: '800', letterSpacing: 1.5, color: C.ink },
   meta: { fontSize: 10, fontWeight: '700', color: C.muted },

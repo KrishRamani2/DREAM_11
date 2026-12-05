@@ -13,6 +13,7 @@
 
 import { BAND } from './bands';
 import { botIntro, botReply, type BotContext } from './bot';
+import { nextScheduledMatchForTeam } from './demoMatch';
 import type {
   AssistantStatus,
   BotTurn,
@@ -40,8 +41,32 @@ function lastBallLine(log: BallEvent[]): string | undefined {
 
 export function toMatchState(ctx: BotContext) {
   const { read, snapshot, match } = ctx;
+  const favoriteSchedule = nextScheduledMatchForTeam(ctx.favoriteTeam)?.scheduled;
   return {
     teams: { chase: match.chase, defend: match.defend },
+    favoriteTeam: ctx.favoriteTeam,
+    schedule: match.scheduled
+      ? {
+          title: match.scheduled.title,
+          series: match.scheduled.series,
+          format: match.scheduled.format,
+          startDate: match.scheduled.startDate,
+          endDate: match.scheduled.endDate,
+          venue: match.scheduled.venue,
+          source: match.scheduled.source,
+        }
+      : undefined,
+    favoriteSchedule: favoriteSchedule
+      ? {
+          title: favoriteSchedule.title,
+          series: favoriteSchedule.series,
+          format: favoriteSchedule.format,
+          startDate: favoriteSchedule.startDate,
+          endDate: favoriteSchedule.endDate,
+          venue: favoriteSchedule.venue,
+          source: favoriteSchedule.source,
+        }
+      : undefined,
     target: snapshot.target,
     runs: snapshot.runs,
     wickets: snapshot.wickets,

@@ -12,6 +12,16 @@ const breakdown = z.object({
   endgame: z.number().min(0).max(42),
 });
 
+const fixtureSchema = z.object({
+  title: z.string().min(1).max(120),
+  series: z.string().min(1).max(120),
+  format: z.string().min(1).max(40),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  venue: z.string().min(1).max(80),
+  source: z.string().url(),
+});
+
 /**
  * What the client sends about the chase. The app owns the ball-by-ball
  * simulation; the server owns the assistant. Everything here is display data,
@@ -22,6 +32,9 @@ export const matchSchema = z.object({
     chase: z.string().min(1).max(60),
     defend: z.string().min(1).max(60),
   }),
+  favoriteTeam: z.string().trim().min(1).max(80).optional(),
+  schedule: fixtureSchema.optional(),
+  favoriteSchedule: fixtureSchema.optional(),
   target: z.number().int().min(1).max(500),
   runs: z.number().int().min(0).max(500),
   wickets: z.number().int().min(0).max(10),

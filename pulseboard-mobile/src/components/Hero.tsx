@@ -41,7 +41,9 @@ export default function Hero({
           <View style={styles.metaRow}>
             <MaterialCommunityIcons name="trophy-outline" size={12} color={C.ink} />
             <Text style={styles.meta}>
-              {match.chase.toUpperCase()} · CHASING {match.target}
+              {match.scheduled
+                ? `${match.scheduled.format.toUpperCase()} · SCRIPTED DEMO`
+                : `${match.chase.toUpperCase()} · CHASING ${match.target}`}
             </Text>
           </View>
 

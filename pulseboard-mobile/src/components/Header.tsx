@@ -4,10 +4,12 @@ import { C, R } from '../theme';
 
 export default function Header({
   playing,
+  scheduled,
   whyOpen,
   onWhy,
 }: {
   playing: boolean;
+  scheduled: boolean;
   whyOpen: boolean;
   onWhy: () => void;
 }) {
@@ -22,8 +24,10 @@ export default function Header({
 
       <View style={styles.right}>
         <View style={styles.status}>
-          <View style={[styles.dot, !playing && { backgroundColor: C.faint }]} />
-          <Text style={styles.statusText}>{playing ? 'LIVE' : 'PAUSED'}</Text>
+          <View style={[styles.dot, (!playing || scheduled) && { backgroundColor: C.faint }]} />
+          <Text style={styles.statusText}>
+            {scheduled ? 'DEMO' : playing ? 'LIVE' : 'PAUSED'}
+          </Text>
         </View>
 
         <Pressable

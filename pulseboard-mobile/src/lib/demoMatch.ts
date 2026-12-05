@@ -8,6 +8,7 @@
  */
 
 import type { BallEvent } from './pressure';
+import { SCHEDULED_FIXTURES, type ScheduledFixture } from './schedule';
 
 export interface Match {
   id: string;
@@ -17,6 +18,7 @@ export interface Match {
   opponentScore: string;
   venue: string;
   balls: BallEvent[];
+  scheduled?: ScheduledFixture;
 }
 
 interface OverScript {
@@ -222,7 +224,7 @@ const RAVENS: Fixture = {
   ],
 };
 
-export const MATCHES: Match[] = [KINGS, SHARKS, RAVENS].map((fixture) => ({
+const DEMO_MATCHES: Match[] = [KINGS, SHARKS, RAVENS].map((fixture) => ({
   id: fixture.id,
   chase: fixture.chase,
   defend: fixture.defend,
@@ -232,10 +234,40 @@ export const MATCHES: Match[] = [KINGS, SHARKS, RAVENS].map((fixture) => ({
   balls: buildBalls(fixture),
 }));
 
+export const MATCHES: Match[] = [
+  ...DEMO_MATCHES,
+  ...SCHEDULED_FIXTURES.map((fixture) => ({
+    ...DEMO_MATCHES[0],
+    id: fixture.id,
+    chase: fixture.teams[0],
+    defend: fixture.teams[1],
+    venue: fixture.venue,
+    scheduled: fixture,
+  })),
+];
+
 export const DEFAULT_MATCH_ID = 'kings-hawks';
 
 export function matchById(id: string | null | undefined): Match {
   return MATCHES.find((m) => m.id === id) ?? MATCHES[0];
+}
+
+export function nextScheduledMatchForTeam(team: string, today = new Date()): Match | undefined {
+  const teamName = team.trim().toLowerCase().replace(/^team\s+/, '');
+  const todayKey = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0'),
+  ].join('-');
+
+  return MATCHES.filter(
+    (match) =>
+      match.scheduled &&
+      match.scheduled.startDate >= todayKey &&
+      match.scheduled.teams.some((name) => name.toLowerCase() === teamName),
+  ).sort((a, b) =>
+    (a.scheduled?.startDate ?? '').localeCompare(b.scheduled?.startDate ?? ''),
+  )[0];
 }
 
 export const matchTitle = (m: Match) => `${m.chase} v ${m.defend}`;

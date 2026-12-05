@@ -1,9 +1,8 @@
 /**
  * Tavily search — the assistant's only window onto the outside world.
  *
- * Used for one job: finding a published, current score/update for this fixture
- * when the user asks for the "latest" or "live" number. Every other number the
- * assistant states comes from the match state the app sent.
+ * Used for current cricket news and published scores. Every match-state number
+ * the assistant states comes from the board sent by the app.
  */
 
 import { config, liveReady } from '../config';
@@ -21,11 +20,20 @@ export interface WebSearch {
 const TIMEOUT_MS = 14_000;
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n).trimEnd()}…` : s);
 
+export interface SearchOptions {
+  topic?: 'general' | 'news';
+  timeRange?: 'day' | 'week' | 'month' | 'year';
+}
+
 export function searchReady() {
   return liveReady();
 }
 
-export async function searchWeb(query: string, signal?: AbortSignal): Promise<WebSearch> {
+export async function searchWeb(
+  query: string,
+  signal?: AbortSignal,
+  options: SearchOptions = {},
+): Promise<WebSearch> {
   if (!liveReady()) throw new Error('missing-tavily-key');
 
   const controller = new AbortController();
@@ -41,7 +49,8 @@ export async function searchWeb(query: string, signal?: AbortSignal): Promise<We
         api_key: config.tavilyKey,
         query: clip(query, 380),
         search_depth: 'basic',
-        topic: 'general',
+        topic: options.topic ?? 'general',
+        ...(options.timeRange ? { time_range: options.timeRange } : {}),
         include_answer: true,
         max_results: 4,
       }),

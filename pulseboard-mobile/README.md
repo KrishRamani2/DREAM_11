@@ -54,26 +54,39 @@ npm run bundle:ios     # full Metro bundle for iOS (also: bundle:android, bundle
 - **Charts** — pressure ball by ball, drawn by hand with `react-native-svg`; no chart library.
 - **This over / Latest** — ball strip, wicket pips, recent balls, and a 1×/2×/4× speed toggle.
 - **Bottom bar** — Play/Pause (Replay at the end of the demo) and Next Over.
-- **PulseBot** — the floating chat button opens a full-screen assistant that answers only about
-  this chase, searches the web for the latest published score, and draws graphs and stat blocks
-  in the conversation. See below.
+- **PulseBot** — the floating chat button opens a full-screen assistant for cricket definitions,
+  teams, tournaments, schedules and recent news, as well as this chase. Recent information is
+  searched through Tavily; the assistant draws graphs and stat blocks in the conversation.
+  See below.
 
-The demo is the only source of truth: there is no way to type in a score. `src/lib` is copied
-verbatim from the web app — pure TypeScript, no DOM — so both apps agree on the maths.
+The demo is the source of truth for the pressure meter: there is no way to type in a score. The
+pressure model is shared with the web app as pure TypeScript, so both apps agree on the maths.
 
-- **Fixture picker** — the bar under the header opens the list of scripted chases
-  (`src/lib/demoMatch.ts`: Coastal Kings, Harbour Sharks, Ridgeview Ravens). Picking one resets
-  playback to the first ball; the meter, the cards, the charts and PulseBot's context follow it.
-  The choice is persisted in AsyncStorage (`pb:match`).
+- **Favourite-team welcome** — the first launch asks for a favourite team before showing the
+  meter. The choice is saved in AsyncStorage. If that team has a future published fixture in the
+  Dec 2026–Jan 2027 calendar, its scripted demo meter opens automatically; otherwise the standard
+  demo chase opens. The chatbot receives the saved preference.
+
+- **Match picker** — the bar under the header opens a calendar for December 2026 and January 2027.
+  It lists published India-linked international fixtures and BCCI domestic tournament windows,
+  with source links in `src/lib/schedule.ts`. The BCCI domestic calendar publishes tournament
+  date ranges rather than daily team pairings, so those entries are informational and cannot be
+  selected. Selecting an exact scheduled fixture loads a scripted T20 demo chase with its teams
+  and venue; it is clearly labelled as simulated and is not a live score. Coastal Kings, Harbour
+  Sharks and Ridgeview Ravens remain available as scripted demo fixtures. Picking any fixture
+  resets playback; the meter, cards, charts and PulseBot context follow it. The choice is
+  persisted in AsyncStorage (`pb:match`).
 
 ## PulseBot
 
 The chat is a client of the backend; the guardrails, the model and the web search all live
 there, out of the bundle (see `../pulseboard-server/README.md`).
 
-- **Request** — `POST /api/chat` with the message, the last turns, and the live match state
-  (`toMatchState` in `src/lib/orchestrator.ts`): score, rates, pressure and its five parts,
-  overs, last ball.
+- **Request** — `POST /api/chat` with the message, the last turns, and match state (`toMatchState`
+  in `src/lib/orchestrator.ts`): score, rates, pressure and its five parts, overs, last ball, and
+  selected fixture metadata, favourite team and its next published fixture. The assistant can
+  explain cricket terms (such as SMAT), answer questions about teams and tournaments, and search
+  Tavily for current news and schedules not already in the calendar.
 - **Answer** — the server returns prose, a list of card *kinds* (`pressure`, `overs`, `stats`,
   `breakdown`) and any web sources. `src/components/ChatCards.tsx` draws each card from this
   app's own snapshot, so a chart in the chat always matches the meter behind it.
@@ -91,12 +104,15 @@ rail (prompt leaks, empty answers, runaway length). Blocked turns never reach th
 app shows the rail that caught them, for example `guardrail · off-topic-code`.
 
 NeMo Guardrails itself is a Python runtime, so the backend implements its rail model in
-TypeScript rather than embedding it; see `../pulseboard-server/src/guardrails/rails.ts`.
+TypeScript rather than embedding it. Cricket definitions and India-linked schedule questions are
+allowed; unrelated topics and other sports remain blocked. See
+`../pulseboard-server/src/guardrails/rails.ts`.
 
 ## Structure
 
 ```
 App.tsx                     SafeAreaProvider + StatusBar + board
+src/screens/FavoriteTeamScreen.tsx first-launch team preference
 src/screens/BoardScreen.tsx layout and screen composition
 src/screens/ChatbotSheet.tsx PulseBot chat modal (messages, cards, sources, composer)
 src/hooks/useChase.ts       playback state, AsyncStorage, derived snapshot/read/insight

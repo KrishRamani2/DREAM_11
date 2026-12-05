@@ -151,7 +151,11 @@ export default function ChatbotSheet({
             <Text style={styles.title}>PULSEBOT</Text>
             <View style={styles.statusRow}>
               <View style={styles.dot} />
-              <Text style={styles.status}>THIS CHASE ONLY · GUARDRAILED</Text>
+              <Text style={styles.status}>
+                {context.match.scheduled
+                  ? 'CRICKET ONLY · SIMULATED METER'
+                  : 'CRICKET ONLY · GUARDRAILED'}
+              </Text>
             </View>
           </View>
           <View style={styles.engine}>
@@ -248,7 +252,7 @@ export default function ChatbotSheet({
                     <Text style={styles.avatarText}>P</Text>
                   </View>
                   <View style={[styles.bubble, styles.bubbleBot]}>
-                    <Text style={styles.typing}>reading the chase…</Text>
+                    <Text style={styles.typing}>checking cricket…</Text>
                   </View>
                 </View>
               ) : undefined
@@ -284,7 +288,7 @@ export default function ChatbotSheet({
                 // react-native-web does not always turn Enter into onSubmitEditing.
                 if (Platform.OS === 'web' && e.nativeEvent.key === 'Enter') send(draft);
               }}
-              placeholder="Ask about the chase"
+              placeholder="Ask about cricket, India teams or this chase"
               placeholderTextColor={C.faint}
               returnKeyType="send"
               style={styles.input}

@@ -7,7 +7,7 @@ answer plus a list of card kinds to draw.
 ```
 app  --POST /api/chat-->  rails  -->  Groq tool loop  -->  rails  -->  answer
                             |                |
-                            |                +-- Tavily (latest score)
+                            |                +-- Tavily (recent news, scores, schedules)
                             +-- blocks off-topic / injection turns before any token is spent
 ```
 
@@ -40,6 +40,17 @@ curl -s localhost:8788/api/health
   "history": [{ "from": "you", "text": "who is on top?" }],
   "match": {
     "teams": { "chase": "Coastal Kings", "defend": "Highland Hawks" },
+    "favoriteTeam": "India",
+    "schedule": {
+      "title": "India v Sri Lanka", "series": "Sri Lanka tour of India",
+      "format": "1st ODI", "startDate": "2026-12-13",
+      "venue": "Delhi", "source": "https://www.bcci.tv/"
+    },
+    "favoriteSchedule": {
+      "title": "India v Sri Lanka", "series": "Sri Lanka tour of India",
+      "format": "1st ODI", "startDate": "2026-12-13",
+      "venue": "Delhi", "source": "https://www.bcci.tv/"
+    },
     "target": 173, "runs": 129, "wickets": 4, "balls": 96,
     "opponentScore": "172/7 (20)",
     "pressure": 58, "band": "Tight", "verdict": "Under the pump", "phase": "death",
@@ -72,8 +83,10 @@ Errors are JSON `{ error, message }` and the app falls back to its on-device rea
 | 400    | `invalid-request`    | body failed schema validation               |
 | 429    | `rate-limited`       | 30 requests a minute per IP                |
 | 502    | `groq-error`         | the model call failed                      |
+| 502    | `tavily-error`       | current cricket search failed              |
 | 502    | `guardrail-output`   | the answer tripped the output rail         |
 | 503    | `ai-not-configured`  | no `GROQ_API_KEY` on this server           |
+| 503    | `live-search-not-configured` | a Tavily key is required for current news |
 | 504    | `groq-timeout`       | the model call timed out                   |
 
 A guardrail *block* is a 200 with `engine: "guardrail"` — it is a legitimate answer, not an error.
@@ -84,13 +97,17 @@ A guardrail *block* is a 200 with `engine: "guardrail"` — it is a legitimate a
 flows. NeMo itself is a Python runtime and is not embedded here; the policy is the same shape —
 declarative triggers with an action — and lives on the server, where the client cannot edit it.
 
-- **input rail** — prompt injection, off-topic asks (code, essays, medical, finance, betting
-  tips, trivia) and anything with no cricket or match vocabulary. Blocked turns never reach
-  Groq.
+- **input rail** — prompt injection, other sports, and off-topic asks (code, essays, medical,
+  finance, betting tips, trivia). Cricket definitions, tournament acronyms and Indian fixture
+  questions are allowed; unrelated topics remain blocked.
 - **dialog rail** — greetings, thanks, farewells and "who are you" get a fixed answer that
   includes the live score, so identity cannot be improvised.
 - **output rail** — rejects empty answers, prompt leaks and hedged refusal boilerplate; trims
   runaway replies to a sentence boundary.
+- **recent cricket information** — news, current scores and upcoming schedule questions are
+  searched with Tavily first; answers must be supported by those results and include source links.
+  General cricket definitions can be answered without a web search. Selected fixture metadata
+  from the app is authoritative over conflicting search snippets.
 
 ## Layout
 
@@ -104,6 +121,6 @@ src/middleware/rateLimit.ts  in-memory fixed window
 src/guardrails/rails.ts      input / dialog / output rails
 src/services/orchestrator.ts rail -> tool loop -> rail
 src/services/groq.ts         chat completions with tool calling
-src/services/tavily.ts       web search (latest score)
+src/services/tavily.ts       Tavily web search (current cricket news and scores)
 src/services/facts.ts        the fact sheet the model may quote
 ```
