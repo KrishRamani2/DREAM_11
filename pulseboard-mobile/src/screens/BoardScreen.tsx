@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -7,6 +8,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useChase } from '../hooks/useChase';
@@ -20,6 +22,7 @@ import WhyPanel from '../components/WhyPanel';
 import BottomBar from '../components/BottomBar';
 import ChatbotFab from '../components/ChatbotFab';
 import ChatbotSheet from './ChatbotSheet';
+import FavoriteTeamScreen from './FavoriteTeamScreen';
 import { BallStrip, PressureChart } from '../components/Charts';
 import { B, C, R, numeric } from '../theme';
 
@@ -35,11 +38,22 @@ export default function BoardScreen({
   const chase = useChase(initialMatchId);
   const [why, setWhy] = useState(false);
   const [chat, setChat] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [savedFavoriteTeam, setSavedFavoriteTeam] = useState(favoriteTeam);
 
   const pageW = Math.max(280, Math.min(width, 620) - 32);
   const innerW = pageW - 32;
   const cycleSpeed = () =>
     chase.setSpeed(chase.speed === 1 ? 2 : chase.speed === 2 ? 4 : 1);
+  const saveSettings = async (team: string, matchId: string) => {
+    await AsyncStorage.multiSet([
+      ['pb:favouriteTeam', team],
+      ['pb:match', matchId],
+    ]);
+    setSavedFavoriteTeam(team);
+    if (matchId !== chase.match.id) chase.pickMatch(matchId);
+    setSettings(false);
+  };
 
   return (
     <View
@@ -51,9 +65,24 @@ export default function BoardScreen({
       <Header
         playing={chase.playing}
         scheduled={Boolean(chase.match.scheduled)}
-        whyOpen={why}
-        onWhy={() => setWhy((v) => !v)}
+        settingsOpen={settings}
+        onSettings={() => setSettings(true)}
       />
+
+      <Modal
+        visible={settings}
+        animationType="slide"
+        onRequestClose={() => setSettings(false)}
+        statusBarTranslucent
+      >
+        <FavoriteTeamScreen
+          key={`${settings}-${savedFavoriteTeam}`}
+          initialTeam={savedFavoriteTeam}
+          initialMatchId={chase.match.id}
+          onCancel={() => setSettings(false)}
+          onComplete={saveSettings}
+        />
+      </Modal>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -98,6 +127,19 @@ export default function BoardScreen({
           <View style={styles.card}>
             <View style={styles.head}>
               <Text style={styles.eyebrow}>PRESSURE, BALL BY BALL</Text>
+              <Pressable
+                onPress={() => setWhy((value) => !value)}
+                accessibilityRole="button"
+                accessibilityLabel={why ? 'Hide pressure explanation' : 'Explain pressure score'}
+                style={styles.whyToggle}
+              >
+                <MaterialCommunityIcons
+                  name={why ? 'chevron-up' : 'help-circle-outline'}
+                  size={13}
+                  color={C.blue}
+                />
+                <Text style={styles.whyText}>{why ? 'HIDE' : 'WHY?'}</Text>
+              </Pressable>
               <View style={{ flex: 1 }} />
               <Text style={[styles.meta, numeric]}>PEAK {chase.peak}</Text>
             </View>
@@ -197,7 +239,7 @@ export default function BoardScreen({
           insight: chase.insight,
           tone: chase.tone,
           match: chase.match,
-          favoriteTeam,
+          favoriteTeam: savedFavoriteTeam,
         }}
       />
     </View>
@@ -228,6 +270,8 @@ const styles = StyleSheet.create({
   demoNoticeText: { fontSize: 9.5, lineHeight: 13, color: C.muted },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   eyebrow: { fontSize: 9.5, fontWeight: '800', letterSpacing: 1.5, color: C.ink },
+  whyToggle: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  whyText: { fontSize: 8, fontWeight: '800', color: C.blue },
   meta: { fontSize: 10, fontWeight: '700', color: C.muted },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 5 },
   axisText: { fontSize: 9, color: C.faint },

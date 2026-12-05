@@ -5,13 +5,13 @@ import { C, R } from '../theme';
 export default function Header({
   playing,
   scheduled,
-  whyOpen,
-  onWhy,
+  settingsOpen,
+  onSettings,
 }: {
   playing: boolean;
   scheduled: boolean;
-  whyOpen: boolean;
-  onWhy: () => void;
+  settingsOpen: boolean;
+  onSettings: () => void;
 }) {
   return (
     <View style={styles.wrap}>
@@ -36,19 +36,19 @@ export default function Header({
         </View>
 
         <Pressable
-          onPress={onWhy}
+          onPress={onSettings}
           accessibilityRole="button"
-          accessibilityLabel="Why this pressure score"
+          accessibilityLabel="Settings"
           style={({ pressed }) => [
             styles.gear,
-            whyOpen && styles.gearOn,
+            settingsOpen && styles.gearOn,
             pressed && { opacity: 0.7 },
           ]}
         >
           <MaterialCommunityIcons
             name="cog-outline"
             size={19}
-            color={whyOpen ? C.white : C.ink}
+            color={settingsOpen ? C.white : C.ink}
           />
         </Pressable>
       </View>

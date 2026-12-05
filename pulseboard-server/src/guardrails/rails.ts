@@ -133,7 +133,8 @@ const OFF_TOPIC: { id: string; on: RegExp; topic: string }[] = [
 /* dialog rail: small talk answered without the model                  */
 /* ------------------------------------------------------------------ */
 
-const GREETING = /^\s*(hi|hey|hello|yo|namaste|good\s+(morning|afternoon|evening)|sup)\b/i;
+const GREETING =
+  /^\s*(hi|hey|hello|yo|namaste|good\s+(morning|afternoon|evening)|sup)[!.?,\s]*$/i;
 const THANKS = /^\s*(thanks|thank\s+you|thx|ta|cheers|nice|great|perfect|cool)\b/i;
 const FAREWELL = /^\s*(bye|goodbye|see\s+ya|later|good\s+night)\b/i;
 const IDENTITY =
@@ -260,6 +261,8 @@ export function evaluateOutput(raw: string): OutputVerdict {
   }
 
   if (OTHER_SPORT.test(text)) return { ok: false, reason: 'other-sport' };
+
+  text = text.replace(/\bTavily\b/gi, 'web search').replace(/\bGroq\b/gi, 'assistant');
 
   if (text.length > 1400) {
     const cut = text.slice(0, 1400);

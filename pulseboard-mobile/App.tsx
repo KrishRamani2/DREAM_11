@@ -9,11 +9,14 @@ import IntroScreen from './src/screens/IntroScreen';
 import { DEFAULT_MATCH_ID, MATCHES } from './src/lib/demoMatch';
 import { C, R } from './src/theme';
 
+type Destination =
+  | { kind: 'welcome' }
+  | { kind: 'board'; favoriteTeam: string; matchId: string };
+
 type Startup =
   | { kind: 'loading' }
-  | { kind: 'intro' }
-  | { kind: 'welcome' }
-  | { kind: 'board'; favoriteTeam: string; matchId: string }
+  | { kind: 'intro'; next: Destination }
+  | Destination
   | { kind: 'error'; message: string };
 
 export default function App() {
@@ -25,17 +28,17 @@ export default function App() {
       const values = await AsyncStorage.multiGet([
         'pb:favouriteTeam',
         'pb:match',
-        'pb:introShown',
       ]);
       const favoriteTeam = values[0]?.[1]?.trim();
       const savedMatchId = values[1]?.[1];
-      if (!favoriteTeam) {
-        setStartup(values[2]?.[1] === 'true' ? { kind: 'welcome' } : { kind: 'intro' });
-        return;
-      }
-
-      const matchId = MATCHES.find((match) => match.id === savedMatchId)?.id ?? DEFAULT_MATCH_ID;
-      setStartup({ kind: 'board', favoriteTeam, matchId });
+      const next: Destination = favoriteTeam
+        ? {
+            kind: 'board',
+            favoriteTeam,
+            matchId: MATCHES.find((match) => match.id === savedMatchId)?.id ?? DEFAULT_MATCH_ID,
+          }
+        : { kind: 'welcome' };
+      setStartup({ kind: 'intro', next });
     } catch {
       setStartup({
         kind: 'error',
@@ -48,16 +51,8 @@ export default function App() {
     void loadStartup();
   }, [loadStartup]);
 
-  const completeIntro = useCallback(async () => {
-    try {
-      await AsyncStorage.setItem('pb:introShown', 'true');
-      setStartup({ kind: 'welcome' });
-    } catch {
-      setStartup({
-        kind: 'error',
-        message: 'Could not save your intro progress. Check storage access and try again.',
-      });
-    }
+  const completeIntro = useCallback((next: Destination) => {
+    setStartup(next);
   }, []);
 
   const failIntro = useCallback(() => {
@@ -80,7 +75,7 @@ export default function App() {
       <StatusBar style={startup.kind === 'intro' ? 'light' : 'dark'} />
       {startup.kind === 'loading' && <View style={styles.loading} />}
       {startup.kind === 'intro' && (
-        <IntroScreen onComplete={completeIntro} onError={failIntro} />
+        <IntroScreen onComplete={() => completeIntro(startup.next)} onError={failIntro} />
       )}
       {startup.kind === 'welcome' && <FavoriteTeamScreen onComplete={completeWelcome} />}
       {startup.kind === 'board' && (

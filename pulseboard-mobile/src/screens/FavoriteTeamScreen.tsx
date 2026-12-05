@@ -8,17 +8,24 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEFAULT_MATCH_ID, nextScheduledMatchForTeam } from '../lib/demoMatch';
 import { C, R } from '../theme';
 
 export default function FavoriteTeamScreen({
   onComplete,
+  initialTeam = '',
+  initialMatchId,
+  onCancel,
 }: {
   onComplete: (favoriteTeam: string, matchId: string) => Promise<void>;
+  initialTeam?: string;
+  initialMatchId?: string;
+  onCancel?: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const [team, setTeam] = useState('');
+  const [team, setTeam] = useState(initialTeam);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const cleanTeam = team.trim();
@@ -33,7 +40,7 @@ export default function FavoriteTeamScreen({
     setSaving(true);
     setError('');
     try {
-      await onComplete(cleanTeam, fixture?.id ?? DEFAULT_MATCH_ID);
+      await onComplete(cleanTeam, initialMatchId ?? fixture?.id ?? DEFAULT_MATCH_ID);
     } catch {
       setError('Could not save your favourite team. Please try again.');
     } finally {
@@ -47,14 +54,30 @@ export default function FavoriteTeamScreen({
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.content}>
+        {onCancel && (
+          <View style={styles.editHeader}>
+            <Text style={styles.eyebrow}>SETTINGS</Text>
+            <Pressable
+              onPress={onCancel}
+              accessibilityRole="button"
+              accessibilityLabel="Close settings"
+              style={styles.close}
+            >
+              <MaterialCommunityIcons name="close" size={18} color={C.ink} />
+            </Pressable>
+          </View>
+        )}
         <View style={styles.mark}>
           <Text style={styles.markText}>P</Text>
         </View>
-        <Text style={styles.eyebrow}>BEFORE THE FIRST OVER</Text>
-        <Text style={styles.title}>What’s your favourite cricket team?</Text>
+        {!onCancel && <Text style={styles.eyebrow}>BEFORE THE FIRST OVER</Text>}
+        <Text style={styles.title}>
+          {onCancel ? 'Change your favourite cricket team' : 'What’s your favourite cricket team?'}
+        </Text>
         <Text style={styles.description}>
-          We’ll start with its next published fixture when one is available. The pressure meter is
-          a scripted demo, never a live score.
+          {onCancel
+            ? 'Your saved team will be updated. You can change the match, tone and playback speed on the board.'
+            : 'We’ll start with its next published fixture when one is available. The pressure meter is a scripted demo, never a live score.'}
         </Text>
 
         <TextInput
@@ -72,7 +95,11 @@ export default function FavoriteTeamScreen({
           accessibilityLabel="Favourite cricket team"
         />
 
-        {fixture ? (
+        {onCancel ? (
+          <Text style={styles.fixtureNote}>
+            Your current match stays selected. Use the calendar on the board to change it.
+          </Text>
+        ) : fixture ? (
           <Text style={styles.fixtureNote}>
             Next published fixture: {fixture.scheduled?.title} · {fixture.scheduled?.startDate}.
             Its scripted demo meter will open.
@@ -97,7 +124,9 @@ export default function FavoriteTeamScreen({
             (pressed || saving) && { opacity: 0.65 },
           ]}
         >
-          <Text style={styles.buttonText}>{saving ? 'SAVING…' : 'CONTINUE'}</Text>
+          <Text style={styles.buttonText}>
+            {saving ? 'SAVING…' : onCancel ? 'SAVE CHANGES' : 'CONTINUE'}
+          </Text>
         </Pressable>
       </View>
       <Text style={styles.footer}>PULSEBOARD · CRICKET PRESSURE, MADE CLEAR</Text>
@@ -113,6 +142,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   content: { width: '100%', maxWidth: 440, alignSelf: 'center', gap: 14 },
+  editHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  close: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    borderWidth: 1.2,
+    borderColor: C.line,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: C.white,
+  },
   mark: {
     width: 42,
     height: 42,

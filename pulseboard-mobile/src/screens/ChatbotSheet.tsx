@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { SUGGESTIONS, type BotContext } from '../lib/bot';
-import type { AssistantStatus, ChatCard, ChatSource } from '../lib/chatTypes';
+import type { AssistantStatus, BotTurn, ChatCard, ChatSource } from '../lib/chatTypes';
 import { askPulseBot, assistantStatus, introTurn } from '../lib/orchestrator';
 import ChatCardView from '../components/ChatCards';
 import { B, C, R } from '../theme';
@@ -30,12 +30,29 @@ interface Msg {
   error?: string;
 }
 
-const engineLabel = (status: AssistantStatus) => {
-  if (status.kind === 'loading') return 'CHECKING';
-  if (status.kind === 'down') return 'OFFLINE';
-  if (!status.ai) return 'NO KEY';
-  return status.live ? 'GROQ + TAVILY' : 'GROQ';
-};
+const paragraphRequest =
+  /\b(?:in|as|write|give|answer|respond|reply)\s+(?:a\s+)?(?:short\s+)?(?:paragraph|para)\b|\b(?:paragraph|para)\s+form\b|\bprose\b|\bwithout\s+(?:using\s+)?(?:bullet|point)s?\b/i;
+
+function formatReply(text: string, question: string): string {
+  const providerNeutral = text
+    .replace(/\bTavily\b/gi, 'web search')
+    .replace(/\bGroq\b/gi, 'assistant');
+  const lines = providerNeutral
+    .split(/\n+/)
+    .map((line) => line.trim().replace(/^(?:[-*•·]|\d+[.)])\s*/, ''))
+    .filter(Boolean);
+
+  return paragraphRequest.test(question)
+    ? lines.join(' ')
+    : lines.map((line) => `• ${line}`).join('\n');
+}
+
+function visibleNote(note?: string): string | undefined {
+  if (!note || /\b(?:guardrail|dialog rail|off-topic|cricket definition)\b/i.test(note)) {
+    return undefined;
+  }
+  return note.replace(/\bTavily\b/gi, 'web search').replace(/\bGroq\b/gi, 'assistant');
+}
 
 export default function ChatbotSheet({
   visible,
@@ -50,6 +67,7 @@ export default function ChatbotSheet({
   const listRef = useRef<FlatList<Msg>>(null);
   const nextId = useRef(1);
   const reqId = useRef(0);
+  const animationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // The board ticks forward while the sheet is open; answers must read the
   // freshest board, not the one captured when the sheet was opened.
@@ -57,19 +75,25 @@ export default function ChatbotSheet({
   live.current = context;
 
   const [draft, setDraft] = useState('');
+  const [inputHeight, setInputHeight] = useState(44);
   const [typing, setTyping] = useState(false);
+  const [thinking, setThinking] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [status, setStatus] = useState<AssistantStatus>({ kind: 'loading' });
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible) {
+      setTyping(false);
+      setThinking(false);
+      return;
+    }
     setMessages((prev) =>
       prev.length
         ? prev
         : [{ id: 'm0', from: 'bot', ...introTurn(live.current) }],
     );
 
-    // The badge and the fallback note both come from the backend's health.
+    // The fallback note comes from the backend's health.
     let alive = true;
     setStatus({ kind: 'loading' });
     assistantStatus().then((next) => {
@@ -80,6 +104,9 @@ export default function ChatbotSheet({
     return () => {
       alive = false;
       clearTimeout(timer);
+      if (animationTimer.current) clearTimeout(animationTimer.current);
+      animationTimer.current = null;
+      reqId.current += 1;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
@@ -100,37 +127,72 @@ export default function ChatbotSheet({
     const history = messages.map((m) => ({ from: m.from, text: m.text }));
     setMessages((prev) => [...prev, { id: `u${nextId.current++}`, from: 'you', text }]);
     setDraft('');
+    setInputHeight(44);
     setTyping(true);
+    setThinking(true);
 
     const ticket = ++reqId.current;
+    let animating = false;
     try {
-      const turn = await askPulseBot({ text, history, ctx: live.current });
+      let turn: BotTurn;
+      try {
+        turn = await askPulseBot({ text, history, ctx: live.current });
+      } catch (err) {
+        turn = {
+          text: 'I lost that one. The board is still live — ask me again.',
+          cards: [],
+          sources: [],
+          engine: 'local',
+          error: err instanceof Error ? err.message : String(err),
+        };
+      }
       if (ticket !== reqId.current) return;
+
+      const answer = formatReply(turn.text, text);
+      const id = `b${nextId.current++}`;
       setMessages((prev) => [
         ...prev,
         {
-          id: `b${nextId.current++}`,
+          id,
           from: 'bot',
-          text: turn.text,
+          text: '',
           cards: turn.cards,
           sources: turn.sources,
-          note: turn.note,
+          note: visibleNote(turn.note),
           error: turn.error,
         },
       ]);
-    } catch (err) {
-      if (ticket !== reqId.current) return;
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `b${nextId.current++}`,
-          from: 'bot',
-          text: 'I lost that one. The board is still live — ask me again.',
-          error: err instanceof Error ? err.message : String(err),
-        },
-      ]);
+      setThinking(false);
+
+      const words = answer.match(/\S+\s*/g) ?? [];
+      let shown = 0;
+      const revealNextWord = () => {
+        if (ticket !== reqId.current) return;
+        shown += 1;
+        setMessages((prev) =>
+          prev.map((item) =>
+            item.id === id ? { ...item, text: words.slice(0, shown).join('') } : item,
+          ),
+        );
+        if (shown < words.length) {
+          animationTimer.current = setTimeout(revealNextWord, 32);
+        } else {
+          animationTimer.current = null;
+          setTyping(false);
+        }
+      };
+
+      if (words.length) {
+        animating = true;
+        revealNextWord();
+      } else {
+        setTyping(false);
+      }
     } finally {
-      if (ticket === reqId.current) setTyping(false);
+      if (ticket === reqId.current) {
+        setThinking(false);
+        if (!animating) setTyping(false);
+      }
     }
   };
 
@@ -158,9 +220,6 @@ export default function ChatbotSheet({
               </Text>
             </View>
           </View>
-          <View style={styles.engine}>
-            <Text style={styles.engineText}>{engineLabel(status)}</Text>
-          </View>
           <Pressable
             onPress={onClose}
             accessibilityRole="button"
@@ -173,8 +232,14 @@ export default function ChatbotSheet({
 
         <KeyboardAvoidingView
           style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          keyboardVerticalOffset={insets.top + 8}
+          behavior={
+            Platform.OS === 'ios'
+              ? 'padding'
+              : Platform.OS === 'android'
+                ? 'height'
+                : undefined
+          }
+          keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 8 : 0}
         >
           <FlatList
             ref={listRef}
@@ -236,8 +301,10 @@ export default function ChatbotSheet({
                         />
                         <Text style={styles.note} numberOfLines={2}>
                           {item.error
-                            ? `live assistant unavailable · ${item.error}`
-                            : item.note}
+                            ? 'live assistant unavailable · using the on-device cricket reader'
+                            : (item.note ?? '')
+                                .replace(/\bTavily\b/gi, 'web search')
+                                .replace(/\bGroq\b/gi, 'assistant')}
                         </Text>
                       </View>
                     )}
@@ -246,7 +313,7 @@ export default function ChatbotSheet({
               );
             }}
             ListFooterComponent={
-              typing ? (
+              thinking ? (
                 <View style={styles.row}>
                   <View style={styles.avatar}>
                     <Text style={styles.avatarText}>P</Text>
@@ -283,6 +350,10 @@ export default function ChatbotSheet({
             <TextInput
               value={draft}
               onChangeText={setDraft}
+              onContentSizeChange={(event) => {
+                const contentHeight = event.nativeEvent.contentSize.height;
+                setInputHeight(Math.min(120, Math.max(44, contentHeight + 22)));
+              }}
               onSubmitEditing={() => send(draft)}
               onKeyPress={(e) => {
                 // react-native-web does not always turn Enter into onSubmitEditing.
@@ -291,7 +362,9 @@ export default function ChatbotSheet({
               placeholder="Ask about cricket, India teams or this chase"
               placeholderTextColor={C.faint}
               returnKeyType="send"
-              style={styles.input}
+              multiline
+              scrollEnabled={inputHeight >= 120}
+              style={[styles.input, { height: inputHeight }]}
               accessibilityLabel="Message PulseBot"
             />
             <Pressable
@@ -344,14 +417,6 @@ const styles = StyleSheet.create({
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: C.calm },
   status: { fontSize: 7.8, fontWeight: '800', letterSpacing: 0.9, color: C.muted },
-  engine: {
-    borderWidth: 1.2,
-    borderColor: C.line,
-    borderRadius: R.pill,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  engineText: { fontSize: 7.4, fontWeight: '800', letterSpacing: 0.7, color: C.ink },
   close: {
     width: 34,
     height: 34,
@@ -412,21 +477,25 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 11.5, fontWeight: '700', color: C.ink },
   composer: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     gap: 8,
     paddingHorizontal: 14,
     paddingTop: 2,
   },
   input: {
     flex: 1,
+    minHeight: 44,
+    maxHeight: 120,
     borderWidth: B.card,
     borderColor: C.line,
-    borderRadius: R.pill,
+    borderRadius: 22,
     paddingHorizontal: 16,
     paddingVertical: 11,
     fontSize: 13.5,
+    lineHeight: 19,
     color: C.ink,
     backgroundColor: C.white,
+    textAlignVertical: 'top',
   },
   send: {
     width: 42,
