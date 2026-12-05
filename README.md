@@ -61,7 +61,7 @@ bun server.ts          # http://127.0.0.1:8787
 Optional AI analyst:
 
 ```bash
-OPENAI_API_KEY=... bun server.ts      # OPENAI_BASE_URL / OPENAI_MODEL also honoured
+GROQ_API_KEY=... bun server.ts     
 ```
 
 `index.html` also opens directly as a file — the analyst falls back to the local model.
